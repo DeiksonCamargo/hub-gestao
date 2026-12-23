@@ -663,7 +663,7 @@
     menu(rota);
     $("conteudo").innerHTML = pagina.html;
     if (pagina.depois) pagina.depois();
-    document.title = document.querySelector("#conteudo h1").textContent + " | Planejado x realizado";
+    document.title = document.querySelector("#conteudo h1").textContent + " | Hub de Gestão";
   }
   function alternarMenu(abrir) {
     var gaveta = matchMedia("(max-width: 899px)").matches, h = $("hub").classList;

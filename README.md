@@ -1,4 +1,4 @@
-# Planejado x realizado: a semana de um escritório contábil fictício
+# Hub de Gestão: a semana de um escritório contábil fictício
 
 Projeto de portfólio que responde, toda sexta: **do que foi combinado na segunda, quanto saiu? E
 quanto do trabalho entrou depois?**
