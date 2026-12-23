@@ -4,8 +4,8 @@ Projeto de portfólio que responde, toda sexta: **do que foi combinado na segund
 quanto do trabalho entrou depois?**
 
 APIs simuladas, carga incremental, histórico de versões e arquitetura medalhão, com Python, PostgreSQL
-e dbt. O resultado é um hub estático, com menu de squads e comitês, em que o quadro da semana pode ser
-visto em qualquer dia, do corte da segunda ao fechamento da sexta.
+e dbt. O resultado é um hub estático, com menu de cinco squads e quatro comitês. Os Dashboards mostram o
+quadro de qualquer semana em qualquer dia, do corte da segunda ao fechamento da sexta.
 
 > **Escritório e dados fictícios.** O formato segue a documentação pública do
 > [Acessórias](https://api.acessorias.com/documentation) e da
@@ -47,15 +47,21 @@ As metas e os horários foram inventados para o projeto e ficam em `vars`, no `d
 
 | Página | O que mostra |
 |---|---|
-| Visão geral | a semana no momento escolhido, os squads, os comitês e o que está mais atrasado |
-| Dashboards | planejado e realizado, comparação entre squads e semanas, mês, solicitações esquecidas, SLA e fila, relatório de sexta |
+| Visão geral | atalhos, indicadores de cada squad, pessoas, solicitações que ninguém começou e comitês |
+| Dashboards | visão geral, acompanhamento do quadro, comparação, mês, atenção, SLA e fila, relatório de sexta |
 | Meu kick-off | tudo o que está com uma pessoa, de squad e de comitê |
 | Planejamento | o que já se sabe da próxima semana, com simulação de responsável e dia |
 | Central de Atas | kick-offs e reuniões de comitê, com pautas e decisões |
 | Gestão de Processos | aberturas, alterações e encerramentos, por etapa e por quem precisa agir |
 | Wiki | rotinas e glossário do escritório fictício |
-| Squad | painel, quadro por dia, situação, pessoa ou em lista, com prioridade e conversa do item |
+| Squad | painel, kick-off por dia, Kanban ou lista, solicitações, entregas e o que espera o cliente |
 | Comitê | ações abertas e concluídas, e quem participa |
+
+Os quadros têm busca, filtro por situação, tipo e prioridade, ordenação, agrupamento e visões de um
+clique. Qualquer item do menu pode ser fixado no topo, e a escolha fica só no navegador.
+
+A semana e o momento se escolhem apenas nos Dashboards. O resto do hub mostra o agora do escritório
+fictício: quarta-feira da última semana simulada.
 
 A página é estática: nada do que se muda nela é gravado.
 
