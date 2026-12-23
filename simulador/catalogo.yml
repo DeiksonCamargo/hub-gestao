@@ -1,0 +1,41 @@
+# Obrigações e rotinas do escritório fictício.
+# Os prazos são ILUSTRATIVOS, só para dar ritmo à simulação. Não servem como calendário fiscal.
+#   dia: dia do mês seguinte à competência (recua para dia útil)
+#   dia_util: enésimo dia útil do mês seguinte
+#   regimes: quem tem a obrigação (ausente = todos)
+obrigacoes:
+  - {id: 201, nome: Folha de pagamento, departamento: 3, dia_util: 5}
+  - {id: 202, nome: eSocial, departamento: 3, dia: 15}
+  - {id: 203, nome: FGTS Digital, departamento: 3, dia: 20}
+  - {id: 204, nome: DCTFWeb, departamento: 3, dia: 27}
+  - {id: 211, nome: ISS, departamento: 1, dia: 10}
+  - {id: 212, nome: EFD-Reinf, departamento: 1, dia: 15, regimes: [Lucro Real, Lucro Presumido]}
+  - {id: 213, nome: PGDAS-D e DAS, departamento: 1, dia: 20, regimes: [Simples Nacional]}
+  - {id: 214, nome: SPED Fiscal, departamento: 1, dia: 20, regimes: [Lucro Real, Lucro Presumido]}
+  - {id: 215, nome: EFD-Contribuições, departamento: 1, dia_util: 10, regimes: [Lucro Real, Lucro Presumido]}
+  - {id: 221, nome: Conciliação bancária, departamento: 2, dia: 18}
+  - {id: 222, nome: Balancete, departamento: 2, dia: 25}
+  - {id: 241, nome: Fechamento financeiro, departamento: 4, dia_util: 7, so_bpo: true}
+
+# Rotina toda semana, no mesmo dia, para as empresas com BPO financeiro.
+semanais:
+  - {id: 242, nome: Pagamentos da semana, departamento: 4}
+
+# Tarefas que surgem no meio do caminho.
+avulsas:
+  - {id: 301, nome: CND federal, departamento: 6}
+  - {id: 302, nome: CND estadual, departamento: 6}
+  - {id: 303, nome: CND municipal, departamento: 6}
+  - {id: 304, nome: Admissão de funcionário, departamento: 3}
+  - {id: 305, nome: Rescisão, departamento: 3}
+  - {id: 306, nome: Retificação de declaração, departamento: 1}
+  - {id: 307, nome: Relatório para o banco, departamento: 2}
+  - {id: 308, nome: Pagamento extra, departamento: 4}
+
+assuntos:
+  1: [Dúvida sobre guia de imposto, Nota fiscal emitida com erro, Pedido de segunda via]
+  2: [Pedido de balancete, Dúvida sobre lançamento, Documento para financiamento]
+  3: [Alteração de dados de funcionário, Dúvida sobre férias, Envio de atestado]
+  4: [Comprovante de pagamento, Alterar vencimento, Conta não reconhecida]
+  5: [Atualização de cadastro, Pedido de reunião, Acesso ao portal]
+  6: [Pedido de certidão, Certidão com pendência]
