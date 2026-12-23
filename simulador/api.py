@@ -42,6 +42,7 @@ class Simulador:
         self.dados, self.limite, self.cronometro = dados, limite_por_minuto, cronometro
         self.agora = datetime(2026, 10, 4, 18)
         self._chamadas = deque()
+        self._vistos = {}  # estados já calculados no instante atual, por lista
         self._empresas = {e["id"]: e for e in dados.empresas}
         self._pessoas = {p["nome"]: p for p in dados.pessoas}
         self._agentes = {p["agente_id"]: p for p in dados.pessoas}
@@ -77,7 +78,12 @@ class Simulador:
         return False
 
     def _estados(self, itens):
-        return [e for e in (i.estado(self.agora) for i in itens) if e]
+        """Todas as páginas de uma carga leem o mesmo instante: calcula uma vez por instante."""
+        instante, estados = self._vistos.get(id(itens), (None, None))
+        if instante != self.agora:
+            instante, estados = self.agora, [e for e in (i.estado(self.agora) for i in itens) if e]
+            self._vistos[id(itens)] = (instante, estados)
+        return estados
 
     # ---------- Acessórias ----------
     def _acessorias(self, metodo, caminho, q):
@@ -204,7 +210,9 @@ class Simulador:
         if metodo != "GET" or recurso not in listas:
             return 404, {"reason": "Not found"}
         itens = listas[recurso](q)
-        if q.get("allPages") == "true" and recurso != "/chats":
+        if recurso == "/chats":
+            return 200, [self._chat(c) for c in _pagina(itens, int(q.get("page") or 0), 20)]
+        if q.get("allPages") == "true":
             return 200, itens
         return 200, _pagina(itens, int(q.get("page") or 0), 20)
 
@@ -214,7 +222,7 @@ class Simulador:
         for nome, campo in filtros.items():
             if q.get(nome):
                 estados = [c for c in estados if str(c[campo]) == q[nome]]
-        return [self._chat(c) for c in estados]
+        return estados
 
     def _chat(self, c):
         depto = next((d for d in DEPARTAMENTOS_CHAT if d["id"] == c["departamento"]), None)
