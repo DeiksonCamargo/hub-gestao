@@ -1,0 +1,41 @@
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# ---------- dbt ----------
+target/
+dbt_packages/
+logs/
+*.log
+.user.yml
+# profiles.yml local pode conter credenciais: fica fora do repositório
+profiles.yml
+
+# ---------- Segredos ----------
+.env
+.env.*
+!.env.example
+
+# ---------- Bancos locais ----------
+*.duckdb
+*.duckdb.wal
+*.db
+*.sqlite
+*.sqlite3
+
+# ---------- Dados brutos baixados ----------
+data/raw/
+
+# ---------- Editor / SO ----------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

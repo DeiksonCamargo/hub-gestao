@@ -1,0 +1,6 @@
+dbt-core==1.12.8
+dbt-postgres==1.11.0
+psycopg==3.3.10
+psycopg-binary==3.3.10
+PyYAML==6.0.5
+requests==2.34.2
