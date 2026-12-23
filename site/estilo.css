@@ -8,7 +8,7 @@
   --h-positivo:#2f8f57;--h-neutro:#9aa8a5;--h-negativo:#d98a1c;--h-critico:#b3301f}
 html[data-tema=grafite]{color-scheme:dark;
   --fundo:#17191f;--cartao:#20232b;--tinta:#eceef3;--suave:#a9afbd;--linha:#333844;--realce:#8ba2ff;--sobre:#10142a;--leve:#2a2e39;
-  --menu:#121a3d;--menu-ativo:rgba(255,255,255,.1);
+  --menu:#1d2028;--menu-ativo:rgba(255,255,255,.1);
   --plano:#5f86ff;--depois:#c98a1b;--alerta:#ff9d8f;--alerta-leve:#3b2220;--bom:#7fd3a0;--bom-leve:#1b3527;
   --andamento:#a9c0ff;--andamento-leve:#212d4d;--espera:#f0c078;--espera-leve:#3a2d17;
   --h-positivo:#4fb87c;--h-neutro:#6f807d;--h-negativo:#d99a3a;--h-critico:#e0604e}
@@ -32,7 +32,7 @@ h3{font-size:.9rem}
 .hub{display:grid;grid-template-columns:15.5rem minmax(0,1fr);min-height:100vh}
 .hub.recolhido{grid-template-columns:minmax(0,1fr)}
 .hub.recolhido .menu{display:none}
-.menu{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;background:var(--menu);color:var(--menu-tinta)}
+.menu{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;background:var(--menu);color:var(--menu-tinta);border-right:1px solid var(--linha)}
 .menu :focus-visible{outline-color:#fff}
 .marca-hub{display:flex;align-items:center;gap:.7rem;padding:1.1rem 1.1rem .9rem}
 .marca-hub b{display:block;line-height:1.2}
