@@ -16,7 +16,7 @@ from simulador.gerador import gerar
 def main():
     # o limite de 100 por minuto fica desligado: aqui, uma semana passa em segundos
     servidor, url = servir(Simulador(gerar(), limite_por_minuto=0))
-    config = Config(f"{url}/acessorias", TOKEN, f"{url}/huggy/v3", TOKEN)
+    config = Config(f"{url}/acessorias", TOKEN, f"{url}/huggy/v3", TOKEN, f"{url}/interno/v1", TOKEN)
     falhas, momentos = 0, agenda()
     with conectar() as conexao:
         bronze = Bronze(conexao)

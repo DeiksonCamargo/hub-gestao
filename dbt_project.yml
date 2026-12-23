@@ -21,6 +21,8 @@ vars:
   meta_atendimento_min: 15
   # item que apareceu a menos disso do fechamento "chegou perto do prazo"
   perto_do_fechamento_min: 300 # 5 horas
+  # solicitação sem atualização há mais dias úteis que isto está esquecida
+  parada_dias: 5
 
 seeds:
   planejado_x_realizado:

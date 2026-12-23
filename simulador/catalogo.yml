@@ -39,3 +39,34 @@ assuntos:
   4: [Comprovante de pagamento, Alterar vencimento, Conta não reconhecida]
   5: [Atualização de cadastro, Pedido de reunião, Acesso ao portal]
   6: [Pedido de certidão, Certidão com pendência]
+
+# Grupos com gente de vários squads. Cada ação vira um item da semana de quem responde por ela.
+comites:
+  - id: qualidade
+    nome: Qualidade
+    objetivo: Menos retrabalho e entregas certas na primeira vez.
+    membros: [Alice, Davi, Gabi, Karen]
+    acoes: [Revisar o checklist do balancete, Levantar as causas de retificação, Padronizar nomes de arquivos,
+            Conferir amostra de guias, Escrever o roteiro de conferência da folha, Medir retrabalho por squad,
+            Atualizar o modelo de e-mail de cobrança, Revisar prazos combinados com clientes]
+  - id: tecnologia
+    nome: Tecnologia
+    objetivo: Tirar trabalho repetido da mão das pessoas.
+    membros: [Bruno, Elisa, João, Lucas]
+    acoes: [Mapear planilhas repetidas, Testar a importação de extratos, Revisar acessos ao portal,
+            Automatizar o lembrete de documentos, Documentar a rotina de backup, Avaliar assinatura digital,
+            Criar painel de certidões, Treinar o time no novo formulário]
+  - id: clientes
+    nome: Clientes
+    objetivo: Ouvir quem é atendido e corrigir o que incomoda.
+    membros: [Karen, Lucas, Carla, Iara]
+    acoes: [Ligar para clientes sem resposta, Resumir as reclamações do mês, Revisar a mensagem de boas-vindas,
+            Definir horário de retorno, Montar a pesquisa de satisfação, Revisar o cadastro de contatos,
+            Combinar o plano de contato com clientes novos, Publicar respostas às dúvidas comuns]
+  - id: pessoas
+    nome: Pessoas
+    objetivo: Cuidar do time e de quem está chegando.
+    membros: [Hugo, Fábio, Iara, Gabi]
+    acoes: [Montar a agenda de treinamentos, Revisar o guia de chegada, Planejar as férias do fim do ano,
+            Organizar a conversa individual do mês, Atualizar o mapa de substitutos, Preparar o encontro do time,
+            Levantar cursos do próximo semestre, Revisar a escala do feriado]

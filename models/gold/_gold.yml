@@ -22,6 +22,29 @@ models:
     description: Planejado, entrou depois e concluídos por semana e squad.
     data_tests:
       - chave_unica: {arguments: {colunas: [semana, squad]}}
+  - name: gld_momentos
+    description: Corte, fim de cada dia e fechamento de cada semana.
+    data_tests:
+      - chave_unica: {arguments: {colunas: [semana, ordem]}}
+  - name: gld_kickoff_momentos
+    description: O estado de cada item da semana em cada momento do quadro.
+    data_tests:
+      - chave_unica: {arguments: {colunas: [semana, item_id, ordem]}}
+  - name: gld_paradas
+    description: Solicitações abertas no fechamento e há quantos dias úteis ninguém mexe nelas.
+    data_tests:
+      - chave_unica: {arguments: {colunas: [semana, item_id]}}
+    columns:
+      - {name: squad, data_tests: [not_null]}
+  - name: gld_acoes
+    description: Ações dos comitês, com as datas de cada situação.
+    columns:
+      - {name: item_id, data_tests: [unique, not_null]}
+      - {name: squad, data_tests: [not_null]}
+  - name: gld_sentimentos
+    description: Conversas por semana, squad e sentimento.
+    data_tests:
+      - chave_unica: {arguments: {colunas: [semana, squad, sentimento]}}
   - name: gld_sla
     description: Tempo em horário útil até resolver a solicitação ou até o primeiro atendimento.
     columns:

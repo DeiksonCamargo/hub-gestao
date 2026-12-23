@@ -1,4 +1,4 @@
-"""Ingestão crua do Acessórias e da Huggy para bronze.respostas.
+"""Ingestão crua do Acessórias, da Huggy e do sistema interno para bronze.respostas.
 
 Uma linha por requisição, sem transformar o corpo. Uma falha é gravada, conta no resultado e faz a
 próxima carga do recurso partir do mesmo ponto.
@@ -21,6 +21,8 @@ class Config:
     acessorias_token: str
     huggy_url: str
     huggy_token: str
+    interno_url: str
+    interno_token: str
 
 
 class _Carga:
@@ -88,11 +90,20 @@ def _huggy(carga, sessao, base):
             carga.concluir("huggy", recurso)
 
 
+def _interno(carga, sessao, base):
+    for recurso, incremental in (("comites", False), ("acoes", True), ("sentimentos", True)):
+        ultima = carga.bronze.ultima_carga("interno", recurso) if incremental else None
+        params = {"desde": ultima.isoformat()} if ultima else {}
+        if carga.baixar(sessao, "interno", recurso, f"{base}/{recurso}", params, "pagina", 0) is not None:
+            carga.concluir("interno", recurso)
+
+
 def executar(bronze, nova_sessao, agora, config):
-    """Roda uma carga completa das duas fontes. Devolve o número de falhas."""
+    """Roda uma carga completa das três fontes. Devolve o número de falhas."""
     carga = _Carga(bronze, agora)
     for funcao, base, token in ((_acessorias, config.acessorias_url, config.acessorias_token),
-                                (_huggy, config.huggy_url, config.huggy_token)):
+                                (_huggy, config.huggy_url, config.huggy_token),
+                                (_interno, config.interno_url, config.interno_token)):
         with nova_sessao() as sessao:
             sessao.headers.update({"Authorization": f"Bearer {token}", "Accept": "application/json"})
             funcao(carga, sessao, base)

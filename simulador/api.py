@@ -1,4 +1,4 @@
-"""API simulada do Acessórias e da Huggy, com biblioteca padrão.
+"""API simulada do Acessórias, da Huggy e de um sistema interno inventado, com biblioteca padrão.
 
 Responde o estado dos itens no instante `agora`. O que a documentação não define está listado em
 docs/decisoes/0001-fontes-simuladas.md.
@@ -64,6 +64,10 @@ class Simulador:
             if not autorizado:
                 return 401, {"reason": "Unauthorized"}
             return self._huggy(metodo, caminho.removeprefix("/huggy/v3").rstrip("/"), query)
+        if caminho.startswith("/interno/v1/"):
+            if not autorizado:
+                return 401, {"erro": "não autorizado"}
+            return self._interno(metodo, caminho.removeprefix("/interno/v1").rstrip("/"), query)
         return 404, None
 
     def _estourou(self):
@@ -242,6 +246,27 @@ class Simulador:
             "closedAt": _iso(c["encerrado_em"]), "state": "without_answer" if not agente else None,
             "channel": "whatsapp-enterprise",
             "agents": [{"id": agente["agente_id"], "name": agente["nome"], "email": agente["email"]}] if agente else []}
+
+    # ---------- Sistema interno (contrato deste projeto, decisão 0005) ----------
+    def _interno(self, metodo, recurso, q):
+        """Páginas de 100 a partir de 0. `desde` traz só o que mudou a partir daquele instante."""
+        desde, numero = _momento(q.get("desde")), int(q.get("pagina") or 0)
+
+        def mudaram(itens):
+            return [e for e in self._estados(itens) if not desde or e["atualizado_em"] >= desde]
+
+        listas = {
+            "/comites": lambda: [{c: v for c, v in x.items() if c != "acoes"} for x in self.dados.comites],
+            "/acoes": lambda: [{
+                "id": a["id"], "comite": a["comite"], "titulo": a["titulo"], "responsavel": a["responsavel"],
+                "departamento_id": self._pessoas[a["responsavel"]]["departamento"],
+                "prazo": a["prazo"].isoformat(), "situacao": a["situacao"], "criada_em": _iso(a["criada_em"]),
+                "concluida_em": _iso(a["concluida_em"])} for a in mudaram(self.dados.acoes)],
+            "/sentimentos": lambda: [{"atendimento_id": s["id"], "sentimento": s["sentimento"]}
+                                     for s in mudaram(self.dados.sentimentos)]}
+        if metodo != "GET" or recurso not in listas:
+            return 404, {"erro": "não encontrado"}
+        return 200, _pagina(listas[recurso](), numero, 100)
 
 
 def servir(simulador, porta=0):

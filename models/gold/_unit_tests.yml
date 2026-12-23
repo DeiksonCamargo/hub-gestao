@@ -34,6 +34,7 @@ unit_tests:
         rows: |
           select item_id, tipo, 'x'::text as titulo, 1 as empresa_id, 'Fiscal'::text as squad, responsavel,
                  prazo::date as prazo, concluido, aguardando as aguardando_cliente,
+                 null::text as comite,
                  visto_em::timestamp as visto_em, valido_ate::timestamp as valido_ate
           from (values
             -- planejado e concluído na semana
@@ -80,6 +81,73 @@ unit_tests:
         - {semana: 2026-10-05, item_id: em_cima, origem: entrou depois, concluido: false, situacao: chegou perto do prazo, veio_da_anterior: false}
         - {semana: 2026-10-12, item_id: vencido, origem: planejado, concluido: false, situacao: em aberto, veio_da_anterior: true}
         - {semana: 2026-10-12, item_id: tardio, origem: planejado, concluido: true, situacao: concluído, veio_da_anterior: false}
+
+  - name: quadro_mostra_o_estado_de_cada_momento
+    description: Item que entrou depois não aparece antes da entrada; prazo e situação são os daquele momento.
+    model: gld_kickoff_momentos
+    given:
+      - input: ref('gld_momentos')
+        rows:
+          - {semana: 2026-10-05, ordem: 1, momento: "2026-10-05 09:00:00"}
+          - {semana: 2026-10-05, ordem: 2, momento: "2026-10-05 18:00:00"}
+          - {semana: 2026-10-05, ordem: 3, momento: "2026-10-09 16:00:00"}
+          - {semana: 2026-10-12, ordem: 1, momento: "2026-10-13 09:00:00"}
+      - input: ref('gld_kickoff_itens')
+        rows:
+          - {semana: 2026-10-05, item_id: S-1, entrou_em: null}
+          - {semana: 2026-10-05, item_id: S-2, entrou_em: "2026-10-05 18:00:00"}
+      - input: ref('slv_itens_versoes')
+        rows:
+          - {item_id: S-1, andamento: a fazer, prazo: 2026-10-08, visto_em: "2026-10-04 18:00:00", valido_ate: "2026-10-05 18:00:00"}
+          - {item_id: S-1, andamento: em andamento, prazo: 2026-10-09, visto_em: "2026-10-05 18:00:00", valido_ate: "2026-10-09 16:00:00"}
+          - {item_id: S-1, andamento: concluído, prazo: 2026-10-09, visto_em: "2026-10-09 16:00:00", valido_ate: null}
+          - {item_id: S-2, andamento: a fazer, prazo: 2026-10-30, visto_em: "2026-10-04 18:00:00", valido_ate: "2026-10-05 18:00:00"}
+          - {item_id: S-2, andamento: a fazer, prazo: 2026-10-07, visto_em: "2026-10-05 18:00:00", valido_ate: null}
+    expect:
+      rows:
+        - {item_id: S-1, ordem: 1, andamento: a fazer, prazo: 2026-10-08}
+        - {item_id: S-1, ordem: 2, andamento: em andamento, prazo: 2026-10-09}
+        - {item_id: S-1, ordem: 3, andamento: concluído, prazo: 2026-10-09}
+        - {item_id: S-2, ordem: 2, andamento: a fazer, prazo: 2026-10-07}
+        - {item_id: S-2, ordem: 3, andamento: a fazer, prazo: 2026-10-07}
+
+  - name: momentos_pulam_o_feriado
+    description: Feriado na segunda começa na terça; na sexta, fecha na quinta.
+    model: gld_momentos
+    given:
+      - input: ref('gld_semanas')
+        rows:
+          - {semana: 2026-10-12, corte: "2026-10-13 09:00:00", fechamento: "2026-10-14 16:00:00"}
+    expect:
+      rows:
+        - {semana: 2026-10-12, ordem: 1, momento: "2026-10-13 09:00:00"}
+        - {semana: 2026-10-12, ordem: 2, momento: "2026-10-13 18:00:00"}
+        - {semana: 2026-10-12, ordem: 3, momento: "2026-10-14 16:00:00"}
+
+  - name: paradas_contam_dias_uteis_sem_atualizacao
+    model: gld_paradas
+    given:
+      - input: ref('feriados')
+        rows:
+          - {data: 2026-10-12}
+      - input: ref('gld_semanas')
+        rows:
+          - {semana: 2026-10-12, fechamento: "2026-10-16 16:00:00"}
+      - input: ref('slv_empresas')
+        rows: []
+      - input: ref('slv_departamentos')
+        rows: []
+      - input: ref('slv_solicitacoes_versoes')
+        rows:
+          # 09/10 16h até 16/10 16h, com fim de semana e feriado no meio: 4 dias úteis
+          - {solicitacao_id: 1, atualizada_em: "2026-10-09 16:00:00", visto_em: "2026-10-09 18:00:00", finalizada_em: null, valido_ate: null}
+          # 6 dias úteis: passa do limite de 5
+          - {solicitacao_id: 2, atualizada_em: "2026-10-07 16:00:00", visto_em: "2026-10-07 18:00:00", finalizada_em: null, valido_ate: null}
+          - {solicitacao_id: 3, atualizada_em: "2026-10-07 16:00:00", visto_em: "2026-10-07 18:00:00", finalizada_em: "2026-10-07 16:00:00", valido_ate: null}
+    expect:
+      rows:
+        - {item_id: S-1, dias_parada: 4, esquecida: false}
+        - {item_id: S-2, dias_parada: 6, esquecida: true}
 
   - name: sla_conta_so_horario_util
     description: Noite, fim de semana e feriado não contam; quem desistiu na fila não foi atendido.

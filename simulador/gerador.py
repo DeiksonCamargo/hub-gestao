@@ -30,6 +30,7 @@ EQUIPES = {1: ["Alice", "Bruno", "Carla"], 2: ["Davi", "Elisa", "Fábio"], 3: ["
            4: ["Iara", "João"], 5: ["Karen", "Lucas"]}
 SEGMENTOS = ["Padaria", "Oficina", "Clínica", "Mercado", "Escola", "Transportes", "Estúdio", "Farmácia", "Livraria", "Pousada"]
 REGIMES = ["Simples Nacional", "Lucro Presumido", "Lucro Real"]
+SENTIMENTOS = ["positivo", "neutro", "negativo", "crítico"]
 PRIORIDADES = ["Muito alta", "Alta", "Média", "Baixa"]
 # chance de a entrega sair depois do prazo combinado, por departamento
 ATRASO = {1: .16, 2: .27, 3: .08, 4: .12, 6: .24}
@@ -60,6 +61,9 @@ class Dados:
     entregas: list
     solicitacoes: list
     atendimentos: list
+    comites: list
+    acoes: list
+    sentimentos: list
 
 
 def _digito(numeros):
@@ -246,9 +250,64 @@ def _atendimentos(rng, empresas, pessoas):
     return itens
 
 
+def _esquecidas(rng, catalogo, empresas):
+    """Solicitações que alguém começou e largou: param depois do primeiro movimento."""
+    itens, ultimo = [], (date(2026, 11, 20) - cal.INICIO).days + 14
+    for n in range(1, 47):
+        dia = cal.dia_util_anterior_ou_igual(cal.INICIO + timedelta(days=rng.randrange(ultimo) - 14))
+        empresa, depto = rng.choice(empresas), rng.choices([1, 2, 3, 4, 5, 6], [26, 24, 12, 8, 14, 16])[0]
+        dono, aberta = empresa["responsaveis"][_equipe(depto)], _hora_util(rng, dia)
+        prazo = cal.somar_dias_uteis(dia, rng.choice([3, 5, 8])) if rng.random() < .45 else None
+        mexeu = cal.somar_horas_uteis(aberta, 1 + rng.random() * 20).replace(microsecond=0)
+        eventos = [(aberta, {
+            "empresa": empresa["id"], "departamento": depto, "assunto": rng.choice(catalogo["assuntos"][depto]),
+            "externa": True, "prioridade": rng.choices(PRIORIDADES, [4, 16, 50, 30])[0], "aberta_em": aberta,
+            "autor": f"Contato {empresa['id']:02d}", "prazo": prazo, "status": "Nova",
+            "responsavel": dono if rng.random() < .8 else None, "finalizada_em": None}),
+            (mexeu, {"status": rng.choices(["Resolvendo", "Cliente"], [60, 40])[0], "responsavel": dono})]
+        if rng.random() < .6:  # alguém lembrou dela
+            fim = _hora_util(rng, cal.somar_dias_uteis(mexeu.date(), rng.randint(6, 24)))
+            eventos.append((fim, {"status": "Finalizada", "finalizada_em": fim}))
+        itens.append(Item(6000 + n, eventos))
+    return itens
+
+
+def _acoes(rng, comites):
+    itens, id_ = [], 100
+    for comite in comites:
+        for titulo in comite["acoes"]:
+            id_ += 1
+            prazo = cal.somar_dias_uteis(cal.INICIO, rng.randint(1, 38))
+            criada = _hora_util(rng, cal.somar_dias_uteis(prazo, -rng.randint(3, 12)))
+            eventos = [(criada, {"comite": comite["id"], "titulo": titulo, "responsavel": rng.choice(comite["membros"]),
+                                 "prazo": prazo, "situacao": "a fazer", "criada_em": criada, "concluida_em": None})]
+            inicio = cal.somar_horas_uteis(criada, 5 + rng.random() * 25).replace(microsecond=0)
+            eventos.append((inicio, {"situacao": "em andamento"}))
+            if rng.random() < .88:
+                fim = _hora_util(rng, cal.somar_dias_uteis(prazo, rng.choices([-1, 0, 1, 3, 6], [25, 40, 15, 12, 8])[0]))
+                fim = fim if fim > inicio else cal.somar_horas_uteis(inicio, 2).replace(microsecond=0)
+                eventos.append((fim, {"situacao": "concluída", "concluida_em": fim}))
+            itens.append(Item(id_, eventos))
+    return itens
+
+
+def _sentimentos(rng, atendimentos):
+    """Leitura sorteada de cada conversa encerrada. Quem espera mais tende a sair menos satisfeito."""
+    itens = []
+    for a in atendimentos:
+        fim, estado = a.eventos[-1][0], a.estado(a.eventos[-1][0])
+        espera = ((estado["atendido_em"] or fim) - estado["aberto_em"]).total_seconds() / 60
+        pesos = [42, 52, 5, 1] if espera < 15 else [18, 56, 21, 5]
+        itens.append(Item(a.id, [(fim, {"sentimento": rng.choices(SENTIMENTOS, pesos)[0]})]))
+    return itens
+
+
 def gerar(semente=SEMENTE):
     rng = random.Random(semente)
+    extra = random.Random(f"{semente}-hub")  # separado, para não mexer no que já era sorteado
     catalogo = yaml.safe_load(CATALOGO.read_text(encoding="utf-8"))
     empresas, pessoas = _empresas(rng), _pessoas()
-    return Dados(empresas, pessoas, _entregas(rng, catalogo, empresas),
-                 _solicitacoes(rng, catalogo, empresas), _atendimentos(rng, empresas, pessoas))
+    entregas, solicitacoes = _entregas(rng, catalogo, empresas), _solicitacoes(rng, catalogo, empresas)
+    atendimentos, comites = _atendimentos(rng, empresas, pessoas), catalogo["comites"]
+    return Dados(empresas, pessoas, entregas, solicitacoes + _esquecidas(extra, catalogo, empresas), atendimentos,
+                 comites, _acoes(extra, comites), _sentimentos(extra, atendimentos))

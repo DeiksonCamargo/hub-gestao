@@ -35,7 +35,8 @@ class Gerador(unittest.TestCase):
             self.assertTrue(p["email"].endswith("@example.com"))
 
     def test_eventos_em_ordem_e_ids_unicos(self):
-        for grupo in (self.dados.entregas, self.dados.solicitacoes, self.dados.atendimentos):
+        for grupo in (self.dados.entregas, self.dados.solicitacoes, self.dados.atendimentos,
+                      self.dados.acoes, self.dados.sentimentos):
             self.assertEqual(len({i.id for i in grupo}), len(grupo))
             for item in grupo:
                 horas = [h for h, _ in item.eventos]
@@ -54,6 +55,18 @@ class Gerador(unittest.TestCase):
             for _, mudanca in e.eventos:
                 if "prazo" in mudanca:
                     self.assertTrue(cal.dia_util(mudanca["prazo"]), mudanca)
+
+    def test_acoes_sao_de_quem_participa_do_comite(self):
+        membros = {c["id"]: c["membros"] for c in self.dados.comites}
+        nomes = {p["nome"] for p in self.dados.pessoas}
+        self.assertTrue(all(set(m) <= nomes for m in membros.values()))
+        for a in self.dados.acoes:
+            inicio = a.eventos[0][1]
+            self.assertIn(inicio["responsavel"], membros[inicio["comite"]])
+            self.assertTrue(cal.dia_util(inicio["prazo"]))
+
+    def test_toda_conversa_encerrada_tem_uma_leitura(self):
+        self.assertEqual([s.id for s in self.dados.sentimentos], [a.id for a in self.dados.atendimentos])
 
     def test_volume_de_cada_fonte(self):
         self.assertGreater(len(self.dados.entregas), 500)

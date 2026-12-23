@@ -22,11 +22,23 @@ def minutos_uteis(inicio, fim):
     return total.total_seconds() / 60
 
 
+def pronto(e):
+    return bool(e.get("entregue_em") or e.get("finalizada_em") or e.get("concluida_em"))
+
+
+def andamento(e):
+    if pronto(e):
+        return "concluído"
+    return {"Resolvendo": "em andamento", "Cliente": "aguardando cliente",
+            "em andamento": "em andamento"}.get(e.get("status") or e.get("situacao"), "a fazer")
+
+
+def momentos_da_semana(semana):
+    return [a for a in cal.agenda() if semana.corte <= a <= semana.fechamento]
+
+
 def esperado_da_semana(itens, semana):
     """{item: (origem, concluído)} pelo estado no corte, nas cargas seguintes e no fechamento."""
-    def pronto(e):
-        return bool(e.get("entregue_em") or e.get("finalizada_em"))
-
     def da_semana(e):
         return e["prazo"] <= semana.fim if e["prazo"] else True
 
@@ -43,6 +55,25 @@ def esperado_da_semana(itens, semana):
     return resultado
 
 
+def quadro_esperado(itens, semana, da_semana):
+    """{(item, momento): situação}. O que entrou depois só conta a partir da primeira carga em que é da semana."""
+    quadro = {}
+    for chave, (origem, _) in da_semana.items():
+        entrou = origem == "planejado"
+        for momento in momentos_da_semana(semana):
+            e = itens[chave].estado(momento)
+            entrou = entrou or bool(momento > semana.corte and e and (not e["prazo"] or e["prazo"] <= semana.fim))
+            if entrou:
+                quadro[chave, momento] = andamento(e)
+    return quadro
+
+
+def paradas_esperadas(solicitacoes, semana):
+    abertas = ((f"S-{i.id}", i.estado(semana.fechamento)) for i in solicitacoes)
+    return {chave: int(minutos_uteis(e["atualizado_em"], semana.fechamento) // (60 * (cal.FECHA - cal.ABRE)))
+            for chave, e in abertas if e and not pronto(e)}
+
+
 def sla_esperado(dados, ultima_carga, ate):
     saida = {}
     for prefixo, grupo, inicio, fim in (("S", dados.solicitacoes, "aberta_em", "finalizada_em"),
@@ -57,17 +88,29 @@ def sla_esperado(dados, ultima_carga, ate):
 
 def main():
     dados, falhas, conferidos = gerar(), 0, 0
-    itens = {**{f"E-{i.id}": i for i in dados.entregas}, **{f"S-{i.id}": i for i in dados.solicitacoes}}
+
+    def comparar(rotulo, gold, certo):
+        nonlocal falhas, conferidos
+        conferidos += len(certo)
+        for chave in sorted(gold.keys() | certo.keys()):
+            if gold.get(chave) != certo.get(chave):
+                falhas += 1
+                print(f"{rotulo} {chave}: gold {gold.get(chave)}, eventos {certo.get(chave)}")
+
+    itens = {**{f"E-{i.id}": i for i in dados.entregas}, **{f"S-{i.id}": i for i in dados.solicitacoes},
+             **{f"C-{i.id}": i for i in dados.acoes}}
     with conectar() as conexao:
         for s in cal.semanas():
             gold = {i: (o, c) for i, o, c in conexao.execute(
                 "select item_id, origem, concluido from gold.gld_kickoff_itens where semana = %s", (s.inicio,))}
             certo = esperado_da_semana(itens, s)
-            conferidos += len(certo)
-            for chave in sorted(gold.keys() | certo.keys()):
-                if gold.get(chave) != certo.get(chave):
-                    falhas += 1
-                    print(f"{s.inicio} {chave}: gold {gold.get(chave)}, eventos {certo.get(chave)}")
+            comparar(f"{s.inicio}", gold, certo)
+            comparar(f"{s.inicio} quadro", {(i, m): a for i, m, a in conexao.execute(
+                "select item_id, momento, andamento from gold.gld_kickoff_momentos where semana = %s", (s.inicio,))},
+                quadro_esperado(itens, s, certo))
+            comparar(f"{s.inicio} parada", dict(conexao.execute(
+                "select item_id, dias_parada from gold.gld_paradas where semana = %s", (s.inicio,))),
+                paradas_esperadas(dados.solicitacoes, s))
         gold = dict(conexao.execute("select item_id, minutos from gold.gld_sla"))
     certo = sla_esperado(dados, cal.agenda()[-1], cal.semanas()[-1].fechamento)
     conferidos += len(certo)

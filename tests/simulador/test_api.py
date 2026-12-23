@@ -147,5 +147,31 @@ class Huggy(Base):
         self.assertEqual(self.get(f"{HG}/nada")[0], 404)
 
 
+class Interno(Base):
+    IN = "/interno/v1"
+
+    def test_sem_token_401_e_rota_errada_404(self):
+        self.assertEqual(self.api.responder("GET", f"{self.IN}/acoes", {}, {})[0], 401)
+        self.assertEqual(self.get(f"{self.IN}/nada")[0], 404)
+
+    def test_acoes_mudam_com_o_relogio_e_aceitam_desde(self):
+        campos = {"id", "comite", "titulo", "responsavel", "departamento_id", "prazo", "situacao", "criada_em", "concluida_em"}
+        todas = self.todas(f"{self.IN}/acoes", "pagina", 0)[0]
+        self.assertEqual(set(todas[0]), campos)
+        recentes = self.get(f"{self.IN}/acoes", desde="2026-11-09T18:00:00")[1]
+        self.assertTrue(0 < len(recentes) < len(todas))
+        self.api.agora = datetime(2026, 9, 1)
+        self.assertEqual(self.get(f"{self.IN}/acoes")[1], [])
+
+    def test_comites_nao_entregam_a_lista_de_acoes(self):
+        self.assertEqual({tuple(sorted(c)) for c in self.get(f"{self.IN}/comites")[1]},
+                         {("id", "membros", "nome", "objetivo")})
+
+    def test_sentimentos_em_paginas_de_100(self):
+        paginas = self.todas(f"{self.IN}/sentimentos", "pagina", 0)
+        self.assertEqual(len(paginas[0]), 100)
+        self.assertEqual({s["sentimento"] for p in paginas for s in p}, {"positivo", "neutro", "negativo", "crítico"})
+
+
 if __name__ == "__main__":
     unittest.main()

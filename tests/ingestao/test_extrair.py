@@ -31,7 +31,7 @@ class Extrair(unittest.TestCase):
     def setUpClass(cls):
         cls.api = Simulador(gerar(), limite_por_minuto=0)
         cls.servidor, url = servir(cls.api)
-        cls.config = extrair.Config(f"{url}/acessorias", TOKEN, f"{url}/huggy/v3", TOKEN)
+        cls.config = extrair.Config(f"{url}/acessorias", TOKEN, f"{url}/huggy/v3", TOKEN, f"{url}/interno/v1", TOKEN)
 
     @classmethod
     def tearDownClass(cls):
@@ -69,9 +69,18 @@ class Extrair(unittest.TestCase):
         q = parse_qs(urlsplit(self.urls(bronze, "requests", sexta)[0]).query)
         self.assertEqual((q["SolUltAtIni"], q["SolUltAtFim"]), (["2026-10-06"], ["2026-10-09"]))
 
+    def test_fonte_interna_e_incremental_menos_os_comites(self):
+        bronze, terca = BronzeFalsa(), datetime(2026, 11, 10, 18)
+        self.carregar(bronze, datetime(2026, 11, 9, 18))
+        self.carregar(bronze, terca)
+        for recurso in ("acoes", "sentimentos"):
+            q = parse_qs(urlsplit(self.urls(bronze, recurso, terca)[0]).query)
+            self.assertEqual(q["desde"], ["2026-11-09T18:00:00"])
+        self.assertNotIn("desde", self.urls(bronze, "comites", terca)[0])
+
     def test_falha_e_gravada_e_nao_avanca_a_carga(self):
         bronze = BronzeFalsa()
-        ruim = extrair.Config(self.config.acessorias_url, "errado", self.config.huggy_url, TOKEN)
+        ruim = extrair.Config(self.config.acessorias_url, "errado", self.config.huggy_url, TOKEN, self.config.interno_url, TOKEN)
         self.assertGreater(self.carregar(bronze, datetime(2026, 10, 5, 9), ruim), 0)
         self.assertIsNone(bronze.ultima_carga("acessorias", "deliveries"))
         self.assertIsNotNone(bronze.ultima_carga("huggy", "chats"))

@@ -15,7 +15,7 @@ sources:
             data_tests: [not_null]
           - name: fonte
             data_tests:
-              - accepted_values: {arguments: {values: [acessorias, huggy]}}
+              - accepted_values: {arguments: {values: [acessorias, huggy, interno]}}
       - name: cargas
         description: Uma linha por recurso carregado sem falha.
         columns:

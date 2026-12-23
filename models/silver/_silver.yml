@@ -32,8 +32,22 @@ models:
       - uma_versao_vigente: {arguments: {chave: atendimento_id}}
     columns:
       - {name: aberto_em, data_tests: [not_null]}
-  - name: slv_itens_versoes
-    description: Entregas e solicitações no mesmo formato.
+  - name: slv_acoes_versoes
+    description: Uma linha por mudança de cada ação de comitê.
+    data_tests:
+      - uma_versao_vigente: {arguments: {chave: acao_id}}
     columns:
+      - {name: comite, data_tests: [{relationships: {arguments: {to: ref('slv_comites'), field: comite}}}]}
+  - name: slv_comites
+    columns:
+      - {name: comite, data_tests: [unique, not_null]}
+  - name: slv_sentimentos
+    columns:
+      - {name: atendimento_id, data_tests: [unique, not_null]}
+      - {name: sentimento, data_tests: [{accepted_values: {arguments: {values: [positivo, neutro, negativo, crítico]}}}]}
+  - name: slv_itens_versoes
+    description: Entregas, solicitações e ações de comitê no mesmo formato.
+    columns:
+      - {name: andamento, data_tests: [{accepted_values: {arguments: {values: [a fazer, em andamento, aguardando cliente, concluído]}}}]}
       - {name: squad, data_tests: [not_null]}
       - {name: empresa_id, data_tests: [{relationships: {arguments: {to: ref('slv_empresas'), field: empresa_id}}}]}
