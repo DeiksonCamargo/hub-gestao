@@ -1,0 +1,95 @@
+/* Só o que é deste painel. Cores, fontes e menu vêm do portfólio (/css/site.css). */
+:root{--plano:#1c46d6;--depois:#b86e00;--trilho-plano:rgba(28,70,214,.16);--trilho-depois:rgba(184,110,0,.18);--cartao:#fbfbf9;--alerta:#a3261b}
+html[data-tema=grafite]{--plano:#5f86ff;--depois:#c98a1b;--trilho-plano:rgba(95,134,255,.24);--trilho-depois:rgba(201,138,27,.26);--cartao:#14161b;--alerta:#ff9d8f}
+.painel{padding-top:7rem;padding-bottom:4rem}
+.painel section{padding:0}
+.painel h2{font-size:1.25rem;letter-spacing:-.015em;margin-bottom:.5rem}
+.abre{margin-bottom:2.2rem}
+.abre h1{font-size:clamp(2.2rem,5.5vw,3.8rem);letter-spacing:-.035em;line-height:1.02;margin-bottom:.9rem}
+.abre p{max-width:62ch;font-size:1.12rem;line-height:1.55;color:var(--muted)}
+.abre .ficticio{font-size:.92rem;margin-top:.9rem}
+.abre b{color:var(--ink)}
+.nota{color:var(--muted);font-size:.92rem;line-height:1.55}
+
+.abas{display:flex;gap:1.6rem;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.abas button{padding:.8rem 0;min-height:44px;font-size:1rem;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap}
+.abas button[aria-selected=true]{color:var(--ink);border-color:var(--accent)}
+.filtros{display:flex;flex-wrap:wrap;gap:.8rem 1.4rem;align-items:center;margin:1.4rem 0 1.8rem}
+.filtros label{display:flex;gap:.6rem;align-items:center;font-size:.92rem;font-weight:600}
+.filtros select{font:inherit;font-weight:500;color:var(--ink);background:var(--cartao);border:1px solid var(--line);border-radius:10px;padding:.55rem .8rem;min-height:44px}
+.painel [hidden]{display:none}
+
+.placar{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;margin-bottom:2.4rem}
+.cartao{background:var(--cartao);border:1px solid var(--line);border-radius:18px;padding:1.4rem 1.5rem}
+.cartao .nome{display:flex;gap:.5rem;align-items:center;font-weight:600}
+.cartao .valor{font-size:clamp(2.3rem,5vw,3.2rem);font-weight:700;letter-spacing:-.035em;line-height:1.1;margin:.3rem 0 .1rem}
+.trilho{height:8px;border-radius:4px;margin:.8rem 0 .9rem;overflow:hidden}
+.trilho i{display:block;height:100%;border-radius:4px}
+.plano .trilho{background:var(--trilho-plano)}.plano .trilho i,.marca.plano{background:var(--plano)}
+.depois .trilho{background:var(--trilho-depois)}.depois .trilho i,.marca.depois{background:var(--depois)}
+.marca{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none}
+.marca.depois{border-radius:50%}
+
+.barra-lista{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.8rem;margin-bottom:.8rem}
+.opcoes{display:flex;gap:.4rem;flex-wrap:wrap}
+.opcoes button{border:1px solid var(--line);border-radius:99px;padding:.45rem 1rem;min-height:40px;font-size:.9rem;font-weight:600;color:var(--muted)}
+.opcoes button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.squad{border-top:1px solid var(--line)}
+.squad:last-child{border-bottom:1px solid var(--line)}
+.squad summary{display:grid;grid-template-columns:1.2rem minmax(8rem,1fr) auto auto;gap:1rem;align-items:center;padding:1rem .2rem;cursor:pointer;list-style:none}
+.squad summary::-webkit-details-marker{display:none}
+.squad summary::before{content:"+";font-size:1.25rem;color:var(--muted)}
+.squad[open] summary::before{content:"\2212"}
+.squad summary b{font-size:1.08rem}
+.squad summary span{display:flex;gap:.45rem;align-items:center;font-size:.92rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.rolavel{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.92rem;font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:600;color:var(--muted);font-size:.84rem;padding:.5rem .8rem .5rem 0;border-bottom:1px solid var(--line)}
+td{padding:.6rem .8rem .6rem 0;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.4}
+td.n,th.n{text-align:right}
+.squad table{margin-bottom:1.2rem}
+.selo{display:inline-flex;gap:.4rem;align-items:center;white-space:nowrap}
+.pendente{color:var(--alerta);font-weight:600}
+.vazio{padding:2rem 0;color:var(--muted)}
+
+.duas{display:grid;grid-template-columns:1fr 1.15fr;gap:3rem;align-items:start}
+.mensagem{white-space:pre-line;background:var(--cartao);border:1px solid var(--line);border-radius:4px 18px 18px 18px;padding:1.3rem 1.5rem;margin-top:1rem;line-height:1.6;font-size:.97rem}
+.legenda{display:flex;gap:1.3rem;font-size:.9rem;color:var(--muted);margin:.8rem 0 .2rem}
+.legenda span{display:flex;gap:.45rem;align-items:center}
+svg.grafico{display:block;width:100%;height:auto;overflow:visible}
+.grafico text{font-family:var(--font);font-size:12px;fill:var(--muted);font-variant-numeric:tabular-nums}
+.grafico text.forte{fill:var(--ink);font-weight:700}
+.grafico .grade{stroke:var(--line);stroke-width:1}
+.grafico .plano{fill:var(--plano)}.grafico .depois{fill:var(--depois)}
+.grafico .alvo{fill:transparent;cursor:pointer}
+.grafico g[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.grafico g:hover .alvo,.grafico .atual .alvo{fill:var(--accent-soft)}
+#grafico-fila .alvo{cursor:default}
+.tabela{margin-top:1rem}
+.tabela summary{cursor:pointer;font-weight:600;font-size:.92rem;padding:.6rem 0}
+#dica{position:fixed;z-index:60;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:10px;padding:.6rem .8rem;font-size:.86rem;line-height:1.5;white-space:pre-line;max-width:240px}
+#dica[hidden]{display:none}
+#painel-como{padding-top:2rem}
+
+.caminho{padding-left:1.2rem;line-height:1.6;color:var(--muted);margin-bottom:1.8rem}
+.caminho li{padding:.35rem 0 .35rem .3rem}
+.caminho b,.regras dt{color:var(--ink);font-weight:600}
+.regras{margin-bottom:2rem}
+.regras div{display:grid;grid-template-columns:8.5rem 1fr;gap:1rem;padding:.7rem 0;border-bottom:1px solid var(--line);line-height:1.5}
+.regras dd,.limites{color:var(--muted)}
+.limites{padding-left:1.1rem;line-height:1.6}
+.limites li{margin-bottom:.4rem}
+
+@media(max-width:820px){.duas{grid-template-columns:1fr;gap:2.4rem}}
+@media(max-width:640px){
+.placar{grid-template-columns:1fr}
+.abas{gap:1.2rem}
+.squad summary{grid-template-columns:1.2rem 1fr;gap:.3rem .8rem}
+.squad summary span{grid-column:2}
+.regras div{grid-template-columns:1fr;gap:.15rem}
+/* no celular, cada linha da lista vira um bloco */
+.squad thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.squad tr{display:grid;grid-template-columns:1fr auto;gap:.1rem .8rem;padding:.8rem 0;border-bottom:1px solid var(--line)}
+.squad td{padding:0;border:0}
+.squad td:first-child{font-weight:600;grid-column:1/-1}
+}
