@@ -11,6 +11,7 @@
   var dados, squads = [], pessoas = [], donoDo = {};
   var estado = { semana: 0, m: 0, pessoa: "", vista: "dias", busca: "", dono: "", status: [], tipos: [], niveis: [], rapido: "", ocultar: false, ordem: "prazo", inverter: false,
     agrupar: "", menu: false, abertas: {}, detalhes: false, fila: "", meuDia: "", favoritos: ["squad/squad-1/semana"], fechadas: {} };
+  var escolha = { semana: 0, m: 0 }; // o que foi escolhido no monitoramento
   var P; // páginas de paginas.js
 
   // ---------- Texto e datas ----------
@@ -384,9 +385,12 @@
 
   // ---------- Dashboards ----------
   function dashboards(aba) {
-    var topo = cabeca("Dashboards", aba === "fila" ? "Soma das oito semanas." : aba === "mes" ? "O mês até " + dia(semana().fechamento) + "." : "Semana de " + semana().rotulo + ", no fechamento.") +
-      abas("dashboards", aba, [["geral", "Visão geral"], ["comparar", "Comparar"], ["mes", "Mês"], ["atencao", "Atenção"], ["fila", "SLA e fila"], ["relatorio", "Relatório de sexta"]]);
-    var pagina = { geral: dashGeral, comparar: dashComparar, mes: dashMes, atencao: dashAtencao, fila: dashFila, relatorio: dashRelatorio }[aba]();
+    var texto = aba === "fila" ? "Soma das oito semanas." : aba === "mes" ? "O mês até " + dia(semana().fechamento) + "." :
+      aba === "acompanhar" ? "O quadro de todos os squads em " + quando() + "." : "Semana de " + semana().rotulo + ", no fechamento.";
+    var topo = cabeca("Dashboards", texto) +
+      abas("dashboards", aba, [["geral", "Visão geral"], ["acompanhar", "Acompanhamento"], ["comparar", "Comparar"], ["mes", "Mês"], ["atencao", "Atenção"], ["fila", "SLA e fila"], ["relatorio", "Relatório de sexta"]]);
+    if (aba !== "fila") topo += filtroDeSemana(aba === "acompanhar");
+    var pagina = { acompanhar: function () { return quadro(itens()); }, geral: dashGeral, comparar: dashComparar, mes: dashMes, atencao: dashAtencao, fila: dashFila, relatorio: dashRelatorio }[aba]();
     return { html: topo + pagina.html, depois: pagina.depois };
   }
   function totais(s) {
@@ -619,21 +623,20 @@
     $("atalhos-menu").innerHTML = [["inicio", "Visão geral", "inicio"]].concat(ATALHOS.slice(0, 4)).map(function (a) {
       return '<a href="#/' + a[0] + '" title="' + a[1] + '" aria-label="' + a[1] + '"' + (rota === a[0] ? ' aria-current="page"' : "") + ">" + icone(a[2]) + "</a>";
     }).join("");
-    $("relogio").textContent = quando(/^(dashboards|planejamento)/.test(rota) ? semana().fechamento : null);
+    $("relogio").textContent = quando(/^(dashboards\/(?!acompanhar)|planejamento)/.test(rota) ? semana().fechamento : null);
   }
-  function relogio(rota) {
-    var mostra = !/^(como|wiki|dashboards\/fila)/.test(rota), dash = /^(dashboards|planejamento)/.test(rota);
-    $("tempo").hidden = !mostra;
-    $("f-semana").value = estado.semana;
-    $("momentos").hidden = dash;
-    $("momentos").innerHTML = semana().momentos.map(function (m, n) {
-      var rotulo = n === 0 ? diaSemana(m) + " 9h" : n === semana().momentos.length - 1 ? diaSemana(m) + " 16h" : diaSemana(m) + " 18h";
-      return '<button type="button" data-m="' + n + '" aria-pressed="' + (n === estado.m) + '">' + rotulo + "</button>";
-    }).join("");
+  // Semana e momento só se escolhem no monitoramento (Dashboards). O resto do hub mostra o agora.
+  function momentoAtual() { return Math.min(3, semana().momentos.length - 1); } // quarta-feira: a semana no meio do caminho
+  function filtroDeSemana(comMomentos) {
+    var ultimo = semana().momentos.length - 1;
+    return '<div class="tempo"><label>Semana <select id="f-semana">' + dados.semanas.map(function (s, n) {
+        return '<option value="' + n + '"' + (n === estado.semana ? " selected" : "") + ">" + esc(s.rotulo) + "</option>";
+      }).join("") + "</select></label>" + (comMomentos ? '<div class="momentos" role="group" aria-label="Momento da semana">' + semana().momentos.map(function (m, n) {
+        return '<button type="button" data-m="' + n + '" aria-pressed="' + (n === estado.m) + '">' + diaSemana(m) + (n === 0 ? " 9h" : n === ultimo ? " 16h" : " 18h") + "</button>";
+      }).join("") + "</div>" : "") + "</div>";
   }
   function mudarSemana(n) {
-    estado.semana = n;
-    estado.m = Math.min(estado.m, semana().momentos.length - 1);
+    escolha.semana = n;
     estado.abertas = {};
     desenhar();
   }
@@ -642,13 +645,15 @@
     var valida = function (lista, padrao) { return lista.indexOf(aba) < 0 ? padrao : aba; };
     if (p[0] === "squad" && squads.some(function (s) { return slug(s) === p[1]; })) return "squad/" + p[1] + "/" + valida(["painel", "semana", "solicitacoes", "entregas", "aguardando"], "painel");
     if (p[0] === "comite" && comitePor(p[1])) return "comite/" + p[1] + "/" + valida(["painel", "tarefas", "membros"], "painel");
-    if (p[0] === "dashboards") return "dashboards/" + (["geral", "comparar", "mes", "atencao", "fila", "relatorio"].indexOf(p[1]) < 0 ? "geral" : p[1]);
+    if (p[0] === "dashboards") return "dashboards/" + (["geral", "acompanhar", "comparar", "mes", "atencao", "fila", "relatorio"].indexOf(p[1]) < 0 ? "geral" : p[1]);
     if (p[0] === "processos") return "processos/" + (["painel", "quadro", "encerrados"].indexOf(p[1]) < 0 ? "painel" : p[1]);
     if (p[0] === "atas" || p[0] === "wiki") return p[0] + (p[1] ? "/" + p[1] : "");
     return ["meu", "como", "planejamento"].indexOf(p[0]) < 0 ? "inicio" : p[0];
   }
   function desenhar() {
-    var rota = rotaAtual(), p = rota.split("/"), pagina;
+    var rota = rotaAtual(), p = rota.split("/"), pagina, monitorando = p[0] === "dashboards";
+    estado.semana = monitorando ? escolha.semana : dados.semanas.length - 1;
+    estado.m = monitorando ? Math.min(escolha.m, semana().momentos.length - 1) : momentoAtual();
     if (p[0] === "squad") pagina = paginaSquad(squads.filter(function (s) { return slug(s) === p[1]; })[0], p[2]);
     else if (p[0] === "comite") pagina = paginaComite(comitePor(p[1]), p[2]);
     else if (p[0] === "dashboards") pagina = dashboards(p[1]);
@@ -656,7 +661,6 @@
     else pagina = { inicio: inicio, meu: meu, como: como }[p[0]]();
     G.esconder();
     menu(rota);
-    relogio(rota);
     $("conteudo").innerHTML = pagina.html;
     if (pagina.depois) pagina.depois();
     document.title = document.querySelector("#conteudo h1").textContent + " | Planejado x realizado";
@@ -698,11 +702,11 @@
   });
   $("conteudo").addEventListener("click", function (e) { var p = e.target.closest("[data-pessoa]"); if (p) { estado.pessoa = p.dataset.pessoa; location.hash = "#/meu"; } });
   $("conteudo").addEventListener("click", function (e) { var b = e.target.closest("[data-id]"); if (b) abrirDetalhe(b.dataset.id); b = e.target.closest("[data-processo]"); if (b) P.abrirProcesso(b.dataset.processo); });
-  $("f-semana").addEventListener("change", function () { mudarSemana(+this.value); });
-  $("momentos").addEventListener("click", function (e) {
+  $("conteudo").addEventListener("change", function (e) { if (e.target.id === "f-semana") { mudarSemana(+e.target.value); $("f-semana").focus(); } });
+  $("conteudo").addEventListener("click", function (e) {
     var b = e.target.closest("[data-m]");
     if (!b) return;
-    estado.m = +b.dataset.m;
+    escolha.m = +b.dataset.m;
     desenhar();
     todos("[data-m]")[estado.m].focus();
   });
@@ -715,9 +719,8 @@
     squads = d.semanas[0].squads.map(function (s) { return s.squad; });
     d.semanas.forEach(function (s) { s.itens.forEach(function (i) { if (i.responsavel && pessoas.indexOf(i.responsavel) < 0) { pessoas.push(i.responsavel); donoDo[i.responsavel] = i.squad; } }); });
     estado.pessoa = pessoas.sort()[0];
-    estado.semana = d.semanas.length - 1;
-    estado.m = Math.min(3, semana().momentos.length - 1); // quarta-feira: a semana no meio do caminho
-    $("f-semana").innerHTML = d.semanas.map(function (s, n) { return '<option value="' + n + '">' + esc(s.rotulo) + "</option>"; }).join("");
+    estado.semana = escolha.semana = d.semanas.length - 1;
+    estado.m = escolha.m = momentoAtual();
     P = window.Paginas({ estado: estado, dados: function () { return dados; }, semana: semana, momento: momento, squads: function () { return squads; }, desenhar: desenhar, gaveta: gaveta,
       timeDe: function (s) { return pessoas.filter(function (p) { return donoDo[p] === s; }); }, comitePor: comitePor, acoesDe: acoesDe, porAtraso: porAtraso,
       dia: dia, mes: mes, diaSemana: diaSemana, somarDias: somarDias, somarMinutos: somarMinutos, quando: quando, plural: plural, conta: conta, slug: slug, TIPO: TIPO,
