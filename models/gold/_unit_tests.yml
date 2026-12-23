@@ -32,7 +32,7 @@ unit_tests:
       - input: ref('slv_itens_versoes')
         format: sql
         rows: |
-          select item_id, tipo, 'x'::text as titulo, 1 as empresa_id, 'Fiscal'::text as squad, responsavel,
+          select item_id, tipo, 'x'::text as titulo, 1 as empresa_id, 'Squad 1'::text as squad, responsavel,
                  prazo::date as prazo, concluido, aguardando as aguardando_cliente,
                  null::text as comite, null::text as prioridade,
                  visto_em::timestamp as visto_em, valido_ate::timestamp as valido_ate
@@ -201,10 +201,10 @@ unit_tests:
         rows: []
       - input: ref('squads')
         rows:
-          - {squad: Fiscal}
+          - {squad: Squad 1}
       - input: ref('slv_departamentos')
         rows:
-          - {fonte: acessorias, departamento_id: 1, squad: Fiscal}
+          - {fonte: acessorias, departamento_id: 1, squad: Squad 1}
       - input: ref('slv_entregas_versoes')
         rows:
           - {departamento_id: 1, prazo: 2026-10-06, entregue_em: 2026-09-28, valido_ate: null}
@@ -217,7 +217,7 @@ unit_tests:
     expect:
       format: sql
       rows: |
-        select d::date as dia, 'Fiscal' as squad,
+        select d::date as dia, 'Squad 1' as squad,
                case when d = '2026-10-06' then 3 else 0 end as previstas,
                case when d = '2026-10-01' then 1 else 0 end as entregues,
                case when d = '2026-10-05' then 1 else 0 end as abertas,
@@ -238,8 +238,8 @@ unit_tests:
           - {semana: 2026-10-12, fechamento: "2026-10-16 16:00:00"}
       - input: ref('slv_departamentos')
         rows:
-          - {fonte: acessorias, departamento_id: 1, squad: Fiscal}
-          - {fonte: huggy, departamento_id: 502, squad: Fiscal}
+          - {fonte: acessorias, departamento_id: 1, squad: Squad 1}
+          - {fonte: huggy, departamento_id: 502, squad: Squad 1}
       - input: ref('slv_agentes')
         rows: []
       - input: ref('slv_solicitacoes_versoes')

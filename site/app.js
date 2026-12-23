@@ -9,7 +9,8 @@
   var DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
   var LIMITE = 8; // cartões por coluna antes do "Ver mais"
   var dados, squads = [], pessoas = [], donoDo = {};
-  var estado = { semana: 0, m: 0, pessoa: "", vista: "dias", mostrar: "todos", busca: "", dono: "", nivel: "", abertas: {} };
+  var estado = { semana: 0, m: 0, pessoa: "", vista: "dias", busca: "", dono: "", status: [], tipos: [], niveis: [], rapido: "", ocultar: false, ordem: "prazo", inverter: false,
+    agrupar: "", menu: false, abertas: {}, detalhes: false, fila: "", meuDia: "", favoritos: ["squad/squad-1/semana"], fechadas: {} };
   var P; // páginas de paginas.js
 
   // ---------- Texto e datas ----------
@@ -22,7 +23,7 @@
   function somarDias(iso, n) { return new Date(utc(iso) + n * 864e5).toISOString().slice(0, 10); }
   function soma(lista, campo) { return lista.reduce(function (t, x) { return t + x[campo]; }, 0); }
   function conta(lista, f) { return lista.filter(f).length; }
-  function slug(t) { return t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+  function slug(t) { return t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, "-"); }
   function iniciais(nome) { return nome ? nome.slice(0, 2).toUpperCase() : "?"; }
 
   function somarMinutos(iso, n) { return new Date(Date.UTC(+iso.slice(0, 4), iso.slice(5, 7) - 1, +iso.slice(8, 10), +iso.slice(11, 13), +iso.slice(14, 16) + n)).toISOString().slice(0, 16); }
@@ -76,7 +77,7 @@
   function prioridade(p) { return p ? '<span class="nivel n-' + slug(p).replace(" ", "-") + '"><i aria-hidden="true"></i>' + p + "</span>" : ""; }
   function falas(n) { return n ? '<span class="falas" title="' + plural(n, "comentário", "comentários") + '"><i aria-hidden="true"></i>' + n + '<span class="so-leitor"> ' + (n === 1 ? "comentário" : "comentários") + "</span></span>" : ""; }
   function cartaoItem(i) {
-    return '<button type="button" class="item t-' + i.tipo + (i.aberto ? "" : " feito") + '" data-id="' + i.id + '">' +
+    return '<button type="button" class="item l-' + i.letra + (i.aberto ? "" : " feito") + '" data-id="' + i.id + '">' +
       '<span class="linha"><span class="tipo">' + TIPO[i.tipo] + "</span>" + (i.depois ? '<span class="novo">Entrou depois</span>' : "") + "</span>" +
       "<b>" + esc(i.titulo) + "</b><small>" + esc(i.comite ? comitePor(i.comite).nome : i.empresa) + "</small>" +
       '<span class="selos">' + selo(i.letra) + atraso(i) + prioridade(i.aberto && i.prioridade) + "</span>" +
@@ -84,7 +85,7 @@
   }
   function linhas(lista, vazio) {
     return lista.length ? '<ul class="linhas">' + lista.map(function (i) {
-      return '<li><button type="button" data-id="' + i.id + '"><span><b>' + esc(i.titulo) + "</b><small>" + esc(i.empresa) + " · " + esc(i.dono || "sem responsável") +
+      return '<li><button type="button" data-id="' + i.id + '"><span><b>' + esc(i.titulo) + "</b><small>" + esc(i.empresa) + ", " + esc(i.dono || "sem responsável") +
         "</small></span>" + (atraso(i) || "<small>" + dia(i.prazo) + "</small>") + "</button></li>";
     }).join("") + "</ul>" : '<p class="vazio">' + vazio + "</p>";
   }
@@ -101,46 +102,61 @@
   }
 
   // ---------- Quadro da semana ----------
+  var ORDENS = [["prazo", "Prazo"], ["prioridade", "Prioridade"], ["empresa", "Empresa"]];
+  var GRUPOS = [["", "Nada"], ["situacao", "Situação"], ["dono", "Responsável"], ["tipo", "Tipo"]];
+  var RAPIDOS = [["passada", "Semana passada", function (i) { return i.base && i.base.veio_da_anterior; }],
+    ["vencidas", "Vencidas", function (i) { return i.atraso > 0; }],
+    ["semana", "Na semana", function (i) { return i.aberto && i.prazo >= semana().id && i.prazo <= somarDias(semana().id, 4); }],
+    ["depois", "Entraram depois", function (i) { return i.depois; }]];
+
+  function agrupar(lista, por) {
+    if (por === "situacao") return ["n", "f", "c", "k"].map(function (l) { return { id: l, nome: LETRA[l], itens: lista.filter(function (i) { return i.letra === l; }) }; });
+    var chave = por === "tipo" ? function (i) { return TIPO[i.tipo]; } : function (i) { return i.dono || "Sem responsável"; };
+    var nomes = [];
+    lista.forEach(function (i) { if (nomes.indexOf(chave(i)) < 0) nomes.push(chave(i)); });
+    return nomes.sort().map(function (n) { return { id: n, nome: esc(n), itens: lista.filter(function (i) { return chave(i) === n; }) }; });
+  }
   function colunasDoQuadro(lista) {
-    if (estado.vista === "situacao") {
-      return ["n", "f", "c", "k"].map(function (l) { return { id: l, nome: LETRA[l], itens: lista.filter(function (i) { return i.letra === l; }) }; });
-    }
-    if (estado.vista === "pessoas") {
-      var nomes = [];
-      lista.forEach(function (i) { var d = i.dono || ""; if (nomes.indexOf(d) < 0) nomes.push(d); });
-      return nomes.sort().map(function (d) {
-        var dela = lista.filter(function (i) { return (i.dono || "") === d; });
-        return { id: "p-" + d, nome: esc(d || "Sem responsável"), nota: conta(dela, function (i) { return i.aberto; }) + " em aberto", alerta: !d, itens: dela };
-      });
-    }
+    if (estado.vista === "kanban") return agrupar(lista, estado.agrupar || "situacao");
     var seg = semana().id, sex = somarDias(seg, 4), hoje = momento().slice(0, 10);
-    var cols = [{ id: "antes", nome: "De antes", nota: "prazo vencido", alerta: true, itens: lista.filter(function (i) { return i.prazo && i.prazo < seg; }) }];
+    var cols = [{ id: "antes", nome: "Anteriores", nota: "antes de segunda", alerta: true, itens: lista.filter(function (i) { return i.prazo && i.prazo < seg; }) }];
     for (var n = 0; n < 5; n++) {
       (function (data) {
         cols.push({ id: data, nome: diaSemana(data), nota: dia(data), hoje: data === hoje, itens: lista.filter(function (i) { return i.prazo === data; }) });
       })(somarDias(seg, n));
     }
-    cols.push({ id: "sem", nome: "Sem prazo", itens: lista.filter(function (i) { return !i.prazo; }) });
-    var fora = lista.filter(function (i) { return i.prazo > sex; });
-    if (fora.length) cols.push({ id: "depois", nome: "Depois", nota: "reprogramados", itens: fora });
+    var fora = lista.filter(function (i) { return i.prazo > sex; }), sem = lista.filter(function (i) { return !i.prazo; });
+    if (fora.length) cols.push({ id: "depois", nome: "Depois", itens: fora });
+    cols.push({ id: "sem", nome: "Sem prazo", itens: sem });
     return cols;
   }
-  function desenharQuadro(origem) {
-    var alvo = $("quadro"), busca = slug(estado.busca.trim());
-    var lista = origem.filter(function (i) {
-      return (!estado.dono || (i.dono || "-") === estado.dono) && (!estado.nivel || i.prioridade === estado.nivel) &&
-        (!busca || slug(i.titulo + " " + i.empresa + " " + (i.dono || "") + " " + i.id).indexOf(busca) >= 0) &&
-        ({ todos: true, abertos: i.aberto, atrasados: i.atraso > 0, depois: i.depois })[estado.mostrar];
-    }).sort(function (a, b) { return (a.letra === "k") - (b.letra === "k") || porAtraso(a, b); });
+  function filtrados(origem) {
+    var busca = slug(estado.busca.trim());
+    var peso = { prazo: function (i) { return i.prazo || "9"; }, prioridade: function (i) { var n = NIVEIS.indexOf(i.prioridade); return String(n < 0 ? 4 : n) + (i.prazo || "9"); }, empresa: function (i) { return i.empresa; } }[estado.ordem];
+    var rapido = RAPIDOS.filter(function (r) { return r[0] === estado.rapido; })[0];
+    return origem.filter(function (i) {
+      return (!estado.dono || (i.dono || "-") === estado.dono) && (!estado.status.length || estado.status.indexOf(i.letra) >= 0) &&
+        (!estado.tipos.length || estado.tipos.indexOf(i.tipo) >= 0) && (!estado.niveis.length || estado.niveis.indexOf(i.prioridade) >= 0) &&
+        (!estado.ocultar || i.aberto) && (!rapido || rapido[2](i)) &&
+        (!busca || slug(i.titulo + " " + i.empresa + " " + (i.dono || "") + " " + i.id).indexOf(busca) >= 0);
+    }).sort(function (a, b) {
+      return (a.letra === "k") - (b.letra === "k") || (estado.inverter ? -1 : 1) * String(peso(a)).localeCompare(String(peso(b))) || a.id.localeCompare(b.id);
+    });
+  }
+  function desenharCorpo(origem) {
+    var alvo = $("quadro"), lista = filtrados(origem);
     $("contagem").textContent = plural(lista.length, "item", "itens") + ", " + plural(conta(lista, function (i) { return !i.aberto; }), "concluído", "concluídos");
     if (!lista.length) { alvo.className = ""; alvo.innerHTML = '<p class="vazio">Nenhum item com esse filtro neste momento.</p>'; return; }
     if (estado.vista === "lista") {
+      var linha = function (i) {
+        return '<tr><td><button type="button" class="ligacao" data-id="' + i.id + '">' + esc(i.titulo) + "</button>" + (i.depois ? ' <span class="novo">Entrou depois</span>' : "") + "</td><td>" + esc(i.empresa) +
+          "</td><td>" + pessoa(i.dono) + "</td><td>" + (atraso(i) || dia(i.prazo)) + "</td><td>" + prioridade(i.prioridade) + "</td><td>" + selo(i.letra) + "</td></tr>";
+      };
+      var corpo = estado.agrupar ? agrupar(lista, estado.agrupar).filter(function (g) { return g.itens.length; }).map(function (g) {
+        return '<tr class="grupo"><th colspan="6">' + g.nome + " <small>" + g.itens.length + "</small></th></tr>" + g.itens.map(linha).join("");
+      }).join("") : lista.map(linha).join("");
       alvo.className = "cartao";
-      alvo.innerHTML = '<div class="rolavel"><table class="itens"><thead><tr><th>Item</th><th>Empresa</th><th>Responsável</th><th>Prazo</th><th>Prioridade</th><th>Situação</th></tr></thead><tbody>' +
-        lista.map(function (i) {
-          return '<tr><td><button type="button" class="ligacao" data-id="' + i.id + '">' + esc(i.titulo) + "</button>" + (i.depois ? ' <span class="novo">Entrou depois</span>' : "") + "</td><td>" + esc(i.empresa) +
-            "</td><td>" + pessoa(i.dono) + "</td><td>" + (atraso(i) || dia(i.prazo)) + "</td><td>" + prioridade(i.prioridade) + "</td><td>" + selo(i.letra) + "</td></tr>";
-        }).join("") + "</tbody></table></div>";
+      alvo.innerHTML = '<div class="rolavel"><table class="itens"><thead><tr><th>Item</th><th>Empresa</th><th>Responsável</th><th>Prazo</th><th>Prioridade</th><th>Situação</th></tr></thead><tbody>' + corpo + "</tbody></table></div>";
       return;
     }
     alvo.className = "quadro";
@@ -151,110 +167,191 @@
         (resto ? '<button type="button" class="mais" data-coluna="' + c.id + '">Ver mais ' + resto + "</button>" : "") + "</section>";
     }).join("");
   }
-  function opcoes(nome, atual, lista) {
-    return '<div class="opcoes" role="group" aria-label="' + nome + '">' + lista.map(function (o) {
-      return '<button type="button" data-' + (nome === "Ver como" ? "vista" : "mostrar") + '="' + o[0] + '" aria-pressed="' + (o[0] === atual) + '">' + o[1] + "</button>";
+  function marcas(campo, lista) {
+    return '<div class="marcas">' + lista.map(function (o) {
+      return '<button type="button" data-marca="' + campo + '" data-valor="' + o[0] + '" aria-pressed="' + (estado[campo].indexOf(o[0]) >= 0) + '">' + o[1] + " <small>" + o[2] + "</small></button>";
     }).join("") + "</div>";
   }
-  function quadro(origem, semDono) {
-    var donos = [];
+  function barra(origem, semDono) {
+    var quantos = function (f) { return conta(origem, f); }, donos = [];
     origem.forEach(function (i) { var d = i.dono || "-"; if (donos.indexOf(d) < 0) donos.push(d); });
     if (donos.indexOf(estado.dono) < 0) estado.dono = "";
-    if (semDono && estado.vista === "pessoas") estado.vista = "dias";
-    return { html: '<div class="ferramentas"><input type="search" id="busca" placeholder="Buscar item, empresa ou pessoa" aria-label="Buscar" value="' + esc(estado.busca) + '">' +
-      (semDono ? "" : '<select id="f-dono" aria-label="Responsável"><option value="">Todos os responsáveis</option>' + donos.sort().map(function (d) {
-        return '<option value="' + esc(d) + '"' + (d === estado.dono ? " selected" : "") + ">" + (d === "-" ? "Sem responsável" : esc(d)) + "</option>";
-      }).join("") + "</select>") +
-      '<select id="f-nivel" aria-label="Prioridade"><option value="">Toda prioridade</option>' + NIVEIS.map(function (n) { return "<option" + (n === estado.nivel ? " selected" : "") + ">" + n + "</option>"; }).join("") + "</select>" +
-      opcoes("Mostrar", estado.mostrar, [["todos", "Todos"], ["abertos", "Abertos"], ["atrasados", "Atrasados"], ["depois", "Entraram depois"]]) +
-      opcoes("Ver como", estado.vista, [["dias", "Dias"], ["situacao", "Situação"]].concat(semDono ? [] : [["pessoas", "Pessoas"]], [["lista", "Lista"]])) +
-      '</div><p class="contagem" id="contagem" role="status"></p><div id="quadro"></div>',
+    var doDono = origem.filter(function (i) { return !estado.dono || (i.dono || "-") === estado.dono; });
+    var aba = function (valor, nome, n) { return '<button type="button" data-dono="' + esc(valor) + '" aria-pressed="' + (estado.dono === valor) + '">' + nome + " <small>" + n + "</small></button>"; };
+    var ativos = [].concat(estado.status.map(function (v) { return ["status", v, LETRA[v]]; }), estado.tipos.map(function (v) { return ["tipos", v, TIPO[v]]; }),
+      estado.niveis.map(function (v) { return ["niveis", v, "Prioridade " + v.toLowerCase()]; }));
+    var vencidas = conta(doDono, function (i) { return i.atraso > 0; });
+    var seletor = function (id, nome, lista, atual) {
+      return '<label class="compacto">' + nome + ' <select id="' + id + '">' + lista.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === atual ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>";
+    };
+    return (semDono ? "" : '<div class="gente" role="group" aria-label="Responsável">' + aba("", "Todos", quantos(function (i) { return i.aberto; })) + donos.sort().map(function (d) {
+        return aba(d, d === "-" ? "Sem responsável" : '<i aria-hidden="true">' + esc(iniciais(d)) + "</i>" + esc(d), quantos(function (i) { return i.aberto && (i.dono || "-") === d; }));
+      }).join("") + "</div>") +
+      (vencidas ? '<button type="button" class="aviso" data-rapido="vencidas">' + plural(vencidas, "atrasada", "atrasadas") + "</button>" : "") +
+      '<div class="ferramentas"><input type="search" id="busca" placeholder="Buscar" aria-label="Buscar item, empresa ou pessoa" value="' + esc(estado.busca) + '">' +
+      '<details class="filtro"' + (estado.menu ? " open" : "") + '><summary>Filtro' + (ativos.length ? " <b>" + ativos.length + "</b>" : "") + '</summary><div class="menu-filtro"><p>Situação</p>' +
+      marcas("status", ["n", "f", "c", "k"].map(function (l) { return [l, LETRA[l], quantos(function (i) { return i.letra === l; })]; })) + "<p>Tipo</p>" +
+      marcas("tipos", Object.keys(TIPO).map(function (t) { return [t, TIPO[t], quantos(function (i) { return i.tipo === t; })]; })) + "<p>Prioridade</p>" +
+      marcas("niveis", NIVEIS.map(function (n) { return [n, n, quantos(function (i) { return i.prioridade === n; })]; })) + "</div></details>" +
+      ativos.map(function (a) { return '<button type="button" class="chip" data-marca="' + a[0] + '" data-valor="' + a[1] + '" aria-label="Tirar o filtro ' + a[2] + '">' + a[2] + " <span aria-hidden=\"true\">×</span></button>"; }).join("") +
+      (ativos.length || estado.dono || estado.rapido || estado.ocultar || estado.busca ? '<button type="button" class="limpar" data-limpar>Limpar</button>' : "") +
+      '<span class="direita"><span class="opcoes" role="group" aria-label="Ver como">' + [["lista", "Lista"], ["kanban", "Kanban"], ["dias", "Dias"]].map(function (v) {
+        return '<button type="button" data-vista="' + v[0] + '" aria-pressed="' + (estado.vista === v[0]) + '">' + v[1] + "</button>";
+      }).join("") + "</span>" + seletor("f-ordem", "Ordenar", ORDENS, estado.ordem) +
+      '<button type="button" class="inverter" data-inverter aria-pressed="' + estado.inverter + '" aria-label="Inverter a ordem" title="Inverter a ordem">' + (estado.inverter ? "↑" : "↓") + "</button>" +
+      (estado.vista === "dias" ? "" : seletor("f-agrupar", "Agrupar", GRUPOS, estado.agrupar)) + "</span></div>" +
+      '<div class="rapidos" role="group" aria-label="Visões de um clique">' + RAPIDOS.map(function (r) {
+        return '<button type="button" data-rapido="' + r[0] + '" aria-pressed="' + (estado.rapido === r[0]) + '">' + r[1] + " <b>" + conta(doDono, r[2]) + "</b></button>";
+      }).join("") + '<button type="button" data-ocultar aria-pressed="' + estado.ocultar + '">Ocultar concluídas</button><p class="contagem" id="contagem" role="status"></p></div>';
+  }
+  function quadro(origem, semDono) {
+    return { html: '<div id="barra"></div><div id="quadro"></div>',
     depois: function () {
-      var refazer = function () { desenharQuadro(origem); };
-      $("busca").addEventListener("input", function () { estado.busca = this.value; refazer(); });
-      if ($("f-dono")) $("f-dono").addEventListener("change", function () { estado.dono = this.value; refazer(); });
-      $("f-nivel").addEventListener("change", function () { estado.nivel = this.value; refazer(); });
-      ["mostrar", "vista"].forEach(function (campo) {
-        var botoes = todos("[data-" + campo + "]");
-        botoes.forEach(function (b) {
-          b.addEventListener("click", function () {
-            estado[campo] = b.dataset[campo];
-            botoes.forEach(function (o) { o.setAttribute("aria-pressed", o === b); });
-            refazer();
-          });
-        });
+      var caixa = $("barra");
+      var tudo = function (foco) {
+        caixa.innerHTML = barra(origem, semDono);
+        desenharCorpo(origem);
+        var volta = foco && caixa.querySelector(foco);
+        if (volta) volta.focus({ preventScroll: true });
+      };
+      caixa.addEventListener("input", function (e) { if (e.target.id === "busca") { estado.busca = e.target.value; desenharCorpo(origem); } });
+      caixa.addEventListener("change", function (e) {
+        if (e.target.id === "f-ordem") estado.ordem = e.target.value;
+        else if (e.target.id === "f-agrupar") estado.agrupar = e.target.value;
+        else return;
+        tudo("#" + e.target.id);
+      });
+      caixa.addEventListener("toggle", function (e) { if (e.target.classList.contains("filtro")) estado.menu = e.target.open; }, true);
+      caixa.addEventListener("click", function (e) {
+        var b = e.target.closest("button"), d = b && b.dataset, foco;
+        if (!b) return;
+        if (d.dono !== undefined) { estado.dono = d.dono; foco = '[data-dono="' + d.dono + '"]'; }
+        else if (d.marca) {
+          var l = estado[d.marca], n = l.indexOf(d.valor);
+          if (n < 0) l.push(d.valor); else l.splice(n, 1);
+          foco = '.marcas [data-valor="' + d.valor + '"]';
+        }
+        else if (d.rapido) { estado.rapido = estado.rapido === d.rapido ? "" : d.rapido; foco = '.rapidos [data-rapido="' + d.rapido + '"]'; }
+        else if (d.vista) { estado.vista = d.vista; foco = '[data-vista="' + d.vista + '"]'; }
+        else if (d.inverter !== undefined) { estado.inverter = !estado.inverter; foco = "[data-inverter]"; }
+        else if (d.ocultar !== undefined) { estado.ocultar = !estado.ocultar; foco = "[data-ocultar]"; }
+        else if (d.limpar !== undefined) { estado.dono = estado.rapido = estado.busca = ""; estado.status = []; estado.tipos = []; estado.niveis = []; estado.ocultar = false; foco = "#busca"; }
+        else return;
+        tudo(foco);
       });
       $("quadro").addEventListener("click", function (e) {
         var mais = e.target.closest("[data-coluna]");
-        if (mais) { estado.abertas[mais.dataset.coluna] = true; refazer(); }
+        if (mais) { estado.abertas[mais.dataset.coluna] = true; desenharCorpo(origem); }
       });
-      refazer();
+      tudo();
     } };
   }
 
   // ---------- Páginas ----------
+  var ATALHOS = [["meu", "Meu kick-off", "pessoa"], ["planejamento", "Planejamento", "plano"], ["atas", "Central de Atas", "atas"],
+    ["dashboards/geral", "Dashboards", "grafico"], ["processos/painel", "Gestão de Processos", "processo"], ["wiki", "Wiki", "livro"]];
+  function atalho(href, nome, qual) { return '<a class="atalho" href="#/' + href + '">' + icone(qual) + "<span>" + nome + "</span></a>"; }
+  function numero(nome, valor, tom) { return '<div class="numero' + (tom && valor ? " " + tom : "") + '"><dd>' + valor + "</dd><dt>" + nome + "</dt></div>"; }
+  function numeros(lista) { return '<dl class="numeros">' + lista.map(function (n) { return numero(n[0], n[1], n[2]); }).join("") + "</dl>"; }
+  function corDe(squad) { return squads.indexOf(squad); }
+  function vence48(i) { var hoje = momento().slice(0, 10); return i.aberto && i.prazo >= hoje && i.prazo <= somarDias(hoje, 2); }
+
+  function cartaoSquad(s, lista) {
+    var l = lista.filter(function (i) { return i.squad === s; }), ab = l.filter(function (i) { return i.aberto; });
+    var tipo = function (t) { return ab.filter(function (i) { return i.tipo === t; }); }, com = function (l2, letra) { return conta(l2, function (i) { return i.letra === letra; }); };
+    var sol = tipo("solicitacao");
+    return '<a class="squad p' + corDe(s) + '" href="#/squad/' + slug(s) + '/painel"><span class="topo-squad"><b>' + s + "</b>" + G.anel(l.length - ab.length, l.length) + "</span>" +
+      numeros([["solicitações", sol.length], ["vencem em 48 h", conta(ab, vence48)], ["entregas atrasadas", conta(tipo("entrega"), function (i) { return i.atraso; }), "ruim"], ["abertos na semana", ab.length]]) +
+      (estado.detalhes ? "<h4>Solicitações por situação</h4>" + numeros([["novas", com(sol, "n")], ["em andamento", com(sol, "f")], ["com o cliente", com(sol, "c")]]) +
+        "<h4>Semana</h4>" + numeros([["atrasadas", conta(ab, function (i) { return i.atraso; }), "ruim"], ["concluídas", l.length - ab.length], ["entraram depois", conta(l, function (i) { return i.depois; })]]) : "") + "</a>";
+  }
   function inicio() {
-    var lista = itens(), abertos = lista.filter(function (i) { return i.aberto; }), atrasados = abertos.filter(function (i) { return i.atraso; });
-    var feitos = lista.length - abertos.length;
-    return { html: cabeca("Visão geral", "Como a semana estava em " + quando() + ".") +
-      '<div class="indicadores">' +
-      indicador("Saiu até agora", pct(feitos, lista.length), feitos + " de " + plural(lista.length, "item", "itens")) +
-      indicador("Em aberto", abertos.length, conta(abertos, function (i) { return i.letra === "f"; }) + " em andamento") +
-      indicador("Atrasados", atrasados.length, "abertos com prazo vencido", atrasados.length ? "ruim" : "") +
-      indicador("Aguardando cliente", conta(abertos, function (i) { return i.letra === "c"; }), "dependem de resposta") +
-      indicador("Entraram depois", conta(lista, function (i) { return i.depois; }), "não estavam no plano") + "</div>" +
-      '<div class="duas larga"><div><h2 class="solto">Squads</h2><div class="squads">' + squads.map(function (s) {
-        var l = lista.filter(function (i) { return i.squad === s; }), f = conta(l, function (i) { return !i.aberto; }), a = conta(l, function (i) { return i.atraso; });
-        return '<a class="cartao squad" href="#/squad/' + slug(s) + '/painel">' + G.anel(f, l.length) + "<span><b>" + s + "</b><small>" + f + " de " + plural(l.length, "concluído", "concluídos") +
-          "</small><small>" + conta(l, function (i) { return i.letra === "c"; }) + " aguardando cliente</small>" + (a ? '<span class="atraso">' + plural(a, "atrasado", "atrasados") + "</span>" : '<span class="emdia">Em dia</span>') + "</span></a>";
-      }).join("") + "</div>" + cartao("Comitês", '<ul class="linhas">' + dados.comites.map(function (c) {
+    var lista = itens(), agora = momento(), h = +agora.slice(11, 13);
+    var longo = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"][new Date(utc(agora)).getUTCDay()] + ", " + +agora.slice(8, 10) + " de " +
+      ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"][agora.slice(5, 7) - 1];
+    if (squads.indexOf(estado.fila) < 0) estado.fila = "";
+    var novas = lista.filter(function (i) { return i.tipo === "solicitacao" && i.letra === "n" && (!estado.fila || i.squad === estado.fila); }).sort(porAtraso);
+    return { html: '<header class="saudacao"><h1>' + (h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite") + ", " + esc(estado.pessoa) + "</h1><p>" + longo + "</p></header>" +
+      '<nav class="atalhos" aria-label="Atalhos">' + ATALHOS.map(function (a) { return atalho(a[0], a[1], a[2]); }).join("") + "</nav>" +
+      '<div class="inicio"><section aria-label="Squads"><div class="titulo"><h2>Indicadores dos squads</h2><button type="button" class="botao" id="detalhar" aria-pressed="' + estado.detalhes + '">' + (estado.detalhes ? "Ocultar detalhes" : "Mostrar detalhes") + "</button></div>" +
+      '<div class="squads">' + squads.map(function (s) { return cartaoSquad(s, lista); }).join("") + "</div></section>" +
+      '<aside class="cartao"><header><h2>Pessoas</h2><small>abertos</small></header><ul class="linhas">' + squads.map(function (s) {
+        return pessoas.filter(function (p) { return donoDo[p] === s; }).map(function (p) {
+          var dela = lista.filter(function (i) { return i.dono === p && i.aberto; }), a = conta(dela, function (i) { return i.atraso; });
+          return '<li><button type="button" data-pessoa="' + esc(p) + '"><span>' + pessoa(p) + "<small>" + s + "</small></span><span class=\"fim\">" + (a ? '<span class="atraso">' + plural(a, "atrasado", "atrasados") + "</span>" : "") + "<b>" + dela.length + "</b></span></button></li>";
+        }).join("");
+      }).join("") + "</ul></aside></div>" +
+      '<div class="duas larga">' + cartao("Solicitações que ninguém começou", linhas(novas.slice(0, 8), "Todas as solicitações abertas já foram começadas."),
+        '<select id="f-fila" aria-label="Squad"><option value="">Todos os squads</option>' + squads.map(function (s) { return "<option" + (s === estado.fila ? " selected" : "") + ">" + s + "</option>"; }).join("") + "</select>") +
+      cartao("Comitês", '<ul class="linhas">' + dados.comites.map(function (c) {
         var a = acoesDe(c.id), ab = conta(a, function (x) { return x.aberto; }), at = conta(a, function (x) { return x.atraso; });
         return '<li><a href="#/comite/' + c.id + '/painel"><span><b>' + c.nome + "</b><small>" + plural(ab, "ação aberta", "ações abertas") + "</small></span>" +
           (at ? '<span class="atraso">' + plural(at, "atrasada", "atrasadas") + "</span>" : "") + "</a></li>";
-      }).join("") + "</ul>") + "</div><div>" +
-      cartao("Mais atrasados", linhas(atrasados.sort(porAtraso).slice(0, 8), "Nada atrasado neste momento.")) + "</div></div>" };
+      }).join("") + "</ul>") + "</div>",
+    depois: function () {
+      $("detalhar").addEventListener("click", function () { estado.detalhes = !estado.detalhes; desenhar(); $("detalhar").focus(); });
+      $("f-fila").addEventListener("change", function () { estado.fila = this.value; desenhar(); $("f-fila").focus(); });
+    } };
   }
 
+  function atasDe(grupo) {
+    var agora = momento(), feitas = [], proxima;
+    dados.atas.forEach(function (a) {
+      if (a.grupo !== grupo) return;
+      if (a.duracao && somarMinutos(a.inicio, a.duracao) <= agora) feitas.push(a);
+      else if (!proxima && somarDias(a.inicio, -7) <= agora.slice(0, 10)) proxima = a;
+    });
+    return { proxima: proxima, feitas: feitas.reverse() };
+  }
+  function linhaAta(a) { return '<li><a href="#/atas/' + a.id + '"><span><b>' + esc(a.titulo) + "</b><small>" + quando(a.inicio, true) + "</small></span></a></li>"; }
+  function painelSquad(s, lista, base) {
+    var abertos = lista.filter(function (i) { return i.aberto; }), hoje = momento().slice(0, 10), time = pessoas.filter(function (p) { return donoDo[p] === s; });
+    if (time.indexOf(estado.meuDia) < 0) estado.meuDia = time[0];
+    var meus = abertos.filter(function (i) { return i.dono === estado.meuDia && i.prazo && i.prazo <= hoje; }).sort(porAtraso);
+    var atas = atasDe(s), de = function (t) { return lista.filter(function (i) { return i.tipo === t; }); }, ab = function (l) { return l.filter(function (i) { return i.aberto; }); };
+    var atrasados = function (l) { return conta(l, function (i) { return i.atraso; }); }, vencidos = lista.filter(function (i) { return i.prazo && i.prazo <= hoje; });
+    var sol = de("solicitacao"), ent = de("entrega"), maior = Math.max.apply(null, time.map(function (p) { return conta(abertos, function (i) { return i.dono === p; }); }).concat(1));
+    var painel = function (titulo, destino, rotulo, corpo) { return cartao(titulo, corpo, destino ? '<a class="ver" href="#/' + destino + '">' + rotulo + "</a>" : ""); };
+    var doTime = dados.comites.map(function (c) { return { c: c, n: conta(acoesDe(c.id), function (a) { return a.aberto && a.squad === s; }) }; }).filter(function (x) { return x.n; });
+    return '<section class="faixa-squad p' + corDe(s) + '"><p>Próxima reunião: ' + (atas.proxima ? '<a href="#/atas/' + atas.proxima.id + '">' + quando(atas.proxima.inicio, true) + "</a>" : "nenhuma agendada") + "</p>" +
+      '<nav class="atalhos" aria-label="Atalhos do squad">' + atalho("atas", "Central de Atas", "atas") + atalho("planejamento", "Planejamento", "plano") + atalho(base + "/semana", "Kick-off", "lista") +
+      (atas.feitas[0] ? atalho("atas/" + atas.feitas[0].id, "Última ata", "documento") : "") + atalho(base + "/solicitacoes", "Solicitações", "caixa") + atalho(base + "/entregas", "Entregas", "pacote") + atalho("processos/quadro", "Processos", "processo") + "</nav></section>" +
+      '<div class="tres">' +
+      cartao("Meu dia", linhas(meus.slice(0, 6), "Nada vencendo nem atrasado para " + esc(estado.meuDia) + "."), '<select id="f-meudia" aria-label="De quem">' + time.map(function (p) { return "<option" + (p === estado.meuDia ? " selected" : "") + ">" + esc(p) + "</option>"; }).join("") + "</select>") +
+      cartao("Aguardando cliente", linhas(abertos.filter(function (i) { return i.letra === "c"; }).sort(porAtraso).slice(0, 6), "Nada esperando o cliente.")) +
+      cartao("Atrasadas", linhas(abertos.filter(function (i) { return i.atraso; }).sort(porAtraso).slice(0, 6), "Nada atrasado.")) + "</div>" +
+      '<div class="tres">' +
+      painel("Ritmo da semana", base + "/semana", "Abrir o kick-off", numeros([["abertas", abertos.length], ["atrasadas", atrasados(abertos), "ruim"], ["concluídas", lista.length - abertos.length],
+        ["do que já venceu saiu", pct(conta(vencidos, function (i) { return !i.aberto; }), vencidos.length)]])) +
+      painel("Solicitações", base + "/solicitacoes", "Ver solicitações", numeros([["abertas", ab(sol).length], ["atrasadas", atrasados(sol), "ruim"], ["com o cliente", conta(sol, function (i) { return i.letra === "c"; })], ["concluídas", sol.length - ab(sol).length]])) +
+      painel("Entregas", base + "/entregas", "Ver entregas", numeros([["abertas", ab(ent).length], ["atrasadas", atrasados(ent), "ruim"], ["vencem em 48 h", conta(ent, vence48)], ["concluídas", ent.length - ab(ent).length]])) + "</div>" +
+      '<div class="tres">' +
+      cartao("Reuniões", atas.feitas.length ? '<ul class="linhas">' + atas.feitas.slice(0, 4).map(linhaAta).join("") + "</ul>" : '<p class="vazio">Nenhuma reunião com ata ainda.</p>') +
+      cartao("Comitês com gente do squad", doTime.length ? '<ul class="linhas">' + doTime.map(function (x) { return '<li><a href="#/comite/' + x.c.id + '/tarefas"><span><b>' + x.c.nome + "</b></span><small>" + plural(x.n, "ação aberta", "ações abertas") + "</small></a></li>"; }).join("") + "</ul>" : '<p class="vazio">Nenhuma ação aberta.</p>') +
+      cartao("Time", '<ul class="linhas">' + time.map(function (p) {
+        var dela = abertos.filter(function (i) { return i.dono === p; }), a = atrasados(dela);
+        return '<li><button type="button" data-pessoa="' + esc(p) + '"><span class="carga">' + pessoa(p) + '<span class="faixa"><i class="plano" style="width:' + 100 * (dela.length - a) / maior + '%"></i><i class="depois" style="width:' + 100 * a / maior + '%"></i></span></span><b>' + dela.length + "</b></button></li>";
+      }).join("") + "</ul>" + legenda([["plano", "No prazo"], ["depois", "Atrasado"]])) + "</div>";
+  }
   function paginaSquad(s, aba) {
     var lista = itens(function (i) { return i.squad === s; }), base = "squad/" + slug(s);
-    var topo = cabeca(s, "Como estava em " + quando() + ".") +
-      abas(base, aba, [["painel", "Painel"], ["semana", "Kick-off da semana"], ["solicitacoes", "Solicitações"], ["entregas", "Entregas"]]);
-    if (aba !== "painel") {
-      var tipo = { solicitacoes: "solicitacao", entregas: "entrega" }[aba];
-      var q = quadro(tipo ? lista.filter(function (i) { return i.tipo === tipo; }) : lista);
-      return { html: topo + q.html, depois: q.depois };
+    var topo = cabeca(s) + abas(base, aba, [["painel", "Painel"], ["semana", "Kick-off"], ["solicitacoes", "Solicitações"], ["entregas", "Entregas"], ["aguardando", "Aguardando cliente"]]);
+    if (aba === "painel") {
+      return { html: topo + painelSquad(s, lista, base), depois: function () {
+        $("f-meudia").addEventListener("change", function () { estado.meuDia = this.value; desenhar(); $("f-meudia").focus(); });
+      } };
     }
-    var abertos = lista.filter(function (i) { return i.aberto; }), hoje = momento().slice(0, 10), carga = {};
-    abertos.forEach(function (i) { var d = i.dono || "Sem responsável"; carga[d] = carga[d] || { t: 0, a: 0 }; carga[d].t++; if (i.atraso) carga[d].a++; });
-    var por = function (tipo) {
-      var l = lista.filter(function (i) { return i.tipo === tipo; });
-      return { l: l, f: conta(l, function (i) { return !i.aberto; }), a: conta(l, function (i) { return i.atraso; }) };
-    };
-    var numeros = function (nome, tipo, destino) {
-      var p = por(tipo);
-      return cartao(nome, '<div class="com-anel">' + G.anel(p.f, p.l.length) + "<p>" + (p.l.length ? p.f + " de " + plural(p.l.length, "concluída", "concluídas") : "Nenhuma na semana") + "<br>" +
-        (p.a ? '<span class="atraso">' + plural(p.a, "atrasada", "atrasadas") + "</span>" : '<span class="emdia">Em dia</span>') + "</p></div>",
-        '<a class="ver" href="#/' + base + "/" + destino + '">Abrir</a>');
-    };
-    var r = semana().squads.filter(function (x) { return x.squad === s; })[0];
-    var esquecidas = semana().paradas.filter(function (p) { return p.squad === s && p.esquecida; });
-    return { html: topo + '<div class="tres">' + numeros("Solicitações", "solicitacao", "solicitacoes") + numeros("Entregas", "entrega", "entregas") + numeros("Ações de comitê", "acao", "semana") + "</div>" +
-      '<div class="tres">' +
-      cartao("Vencem neste dia", linhas(abertos.filter(function (i) { return i.prazo === hoje; }).slice(0, 8), "Nada aberto com prazo neste dia.")) +
-      cartao("Atrasados", linhas(abertos.filter(function (i) { return i.atraso; }).sort(porAtraso).slice(0, 8), "Nada atrasado. Tudo em dia.")) +
-      cartao("Carga por pessoa", Object.keys(carga).length ? legenda([["plano", "No prazo"], ["depois", "Atrasado"]]) + G.barras(Object.keys(carga).sort(function (a, b) { return carga[b].t - carga[a].t; }).map(function (d) {
-        return { nome: d, partes: [{ c: "plano", v: carga[d].t - carga[d].a }, { c: "depois", v: carga[d].a }], texto: String(carga[d].t) };
-      })) : '<p class="vazio">Nada em aberto.</p>') + "</div>" +
-      cartao("Como a semana terminou", '<div class="indicadores">' +
-        indicador("Planejado que saiu", pct(r.planejado_concluido, r.planejado), r.planejado_concluido + " de " + r.planejado) +
-        indicador("Entrou depois e saiu", pct(r.depois_concluido, r.depois), r.depois_concluido + " de " + r.depois) +
-        indicador("Vieram da semana anterior", r.veio_da_anterior, "itens carregados") +
-        indicador("Solicitações esquecidas", esquecidas.length, "mais de 5 dias úteis sem atualização", esquecidas.length ? "ruim" : "") + "</div>") };
+    if (aba === "aguardando") {
+      return { html: topo + cartao("Esperando resposta do cliente", linhas(lista.filter(function (i) { return i.letra === "c"; }).sort(porAtraso), "Nada esperando o cliente neste momento.")) };
+    }
+    var tipo = { solicitacoes: "solicitacao", entregas: "entrega" }[aba];
+    var q = quadro(tipo ? lista.filter(function (i) { return i.tipo === tipo; }) : lista);
+    return { html: topo + q.html, depois: q.depois };
   }
 
   function meu() {
     var q = quadro(itens(function (i) { return i.dono === estado.pessoa; }), true);
-    return { html: cabeca("Meu kick-off", "Tudo o que está com uma pessoa, de squad e de comitê, em " + quando() + ".") +
+    return { html: cabeca("Meu kick-off") +
       '<p class="de-quem"><label>Ver como <select id="f-pessoa">' + pessoas.map(function (p) { return "<option" + (p === estado.pessoa ? " selected" : "") + ">" + esc(p) + "</option>"; }).join("") + "</select></label></p>" + q.html,
     depois: function () {
       q.depois();
@@ -491,19 +588,37 @@
   }
 
   // ---------- Menu, relógio e rotas ----------
+  var TRACOS = { inicio: "M3 11l9-7 9 7M6 10v10h12V10", pessoa: "M12 12a4 4 0 100-8 4 4 0 000 8zM4 20c1-4 4-5 8-5s7 1 8 5", atas: "M5 6h14v14H5zM9 3v5M15 3v5M9 13h6",
+    plano: "M8 4h8v3H8zM6 6H5v14h14V6h-1M8 12h8M8 16h5", grafico: "M4 4v16h16M8 16v-4M12 16V8M16 16v-6", processo: "M4 4h6v16H4zM14 4h6v10h-6z",
+    livro: "M4 5c3-1 6 0 8 2 2-2 5-3 8-2v13c-3-1-6 0-8 2-2-2-5-3-8-2zM12 7v13", lista: "M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1", documento: "M6 3h8l4 4v14H6zM9 12h6M9 16h6",
+    caixa: "M4 13l3-8h10l3 8v6H4zM4 13h5l1 2h4l1-2h5", pacote: "M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8", estrela: "M12 4l2.400 5 5.600.7-4.100 3.800 1 5.500-4.900-2.700-4.900 2.700 1-5.500L4 9.700l5.600-.7z" };
+  function icone(qual) { return '<svg class="traco-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="' + TRACOS[qual] + '"/></svg>'; }
+  function favoritos() {
+    try { var f = JSON.parse(localStorage.getItem("hub-favoritos")); if (Array.isArray(f)) return f; } catch (e) { /* sem armazenamento: usa o padrão */ }
+    return estado.favoritos;
+  }
   function menu(rota) {
-    var ponto = function (href, nome, n, cor, oque) {
-      oque = oque || "atrasados";
-      var ativo = rota.split("/").slice(0, href.split("/")[0] === "squad" || href.split("/")[0] === "comite" ? 2 : 1).join("/");
-      var alvo = href.split("/").slice(0, ativo.split("/").length).join("/");
-      return '<li><a href="#/' + href + '"' + (ativo === alvo ? ' aria-current="page"' : "") + ">" + (cor !== undefined ? '<i class="ponto p' + cor + '" aria-hidden="true"></i>' : "") + nome +
-        (n ? '<b title="' + oque + '" aria-label="' + n + " " + oque + '">' + n + "</b>" : "") + "</a></li>";
+    var lista = itens(), fav = favoritos(), todosItens = {};
+    var item = function (href, nome, n, marca, oque) {
+      todosItens[href] = [href, nome, n, marca, oque];
+      var rotulo = n === 1 ? (oque || "atrasados").slice(0, -1) : oque || "atrasados";
+      var partes = href.split("/"), fundo = partes[0] === "squad" || partes[0] === "comite" ? 2 : 1;
+      var ativo = rota.split("/").slice(0, fundo).join("/") === partes.slice(0, fundo).join("/"), marcado = fav.indexOf(href) >= 0;
+      return '<li><a href="#/' + href + '"' + (ativo ? ' aria-current="page"' : "") + ">" + marca + "<span>" + nome + "</span>" +
+        (n ? '<b title="' + rotulo + '" aria-label="' + n + " " + rotulo + '">' + n + "</b>" : "") + "</a>" +
+        '<button type="button" class="estrela" data-fav="' + href + '" aria-pressed="' + marcado + '" aria-label="' + (marcado ? "Tirar " + nome + " dos fixados" : "Fixar " + nome) + '" title="' + (marcado ? "Tirar dos fixados" : "Fixar") + '">' + icone("estrela") + "</button></li>";
     };
-    var lista = itens(), secao = function (t, c) { return "<h2>" + t + "</h2><ul>" + c + "</ul>"; };
-    $("navegacao").innerHTML = secao("Geral", ponto("inicio", "Visão geral") + ponto("dashboards/geral", "Dashboards") + ponto("meu", "Meu kick-off") + ponto("planejamento", "Planejamento") + ponto("atas", "Central de Atas") +
-        ponto("processos/painel", "Gestão de Processos", P.parados(), undefined, "parados") + ponto("wiki", "Wiki")) +
-      secao("Squads", squads.map(function (s, n) { return ponto("squad/" + slug(s) + "/semana", s, conta(lista, function (i) { return i.squad === s && i.atraso; }), n); }).join("")) +
-      secao("Comitês", dados.comites.map(function (c) { return ponto("comite/" + c.id + "/painel", c.nome, conta(acoesDe(c.id), function (a) { return a.atraso; })); }).join("")) + secao("Sobre", ponto("como", "Como foi feito"));
+    var secao = function (id, titulo, corpo) { return '<details data-secao="' + id + '"' + (estado.fechadas[id] ? "" : " open") + "><summary>" + titulo + "</summary><ul>" + corpo + "</ul></details>"; };
+    var geral = item("inicio", "Visão geral", 0, icone("inicio")) + item("dashboards/geral", "Dashboards", 0, icone("grafico")) + item("meu", "Meu kick-off", 0, icone("pessoa")) +
+      item("planejamento", "Planejamento", 0, icone("plano")) + item("atas", "Central de Atas", 0, icone("atas")) + item("processos/painel", "Gestão de Processos", P.parados(), icone("processo"), "parados") + item("wiki", "Wiki", 0, icone("livro"));
+    var times = squads.map(function (s, n) { return item("squad/" + slug(s) + "/semana", s, conta(lista, function (i) { return i.squad === s && i.atraso; }), '<i class="ponto p' + n + '" aria-hidden="true"></i>'); }).join("");
+    var comites = dados.comites.map(function (c) { return item("comite/" + c.id + "/painel", c.nome, conta(acoesDe(c.id), function (a) { return a.atraso; }), ""); }).join("");
+    var fixados = fav.filter(function (h) { return todosItens[h]; }).map(function (h) { return item.apply(null, todosItens[h]); }).join("");
+    $("navegacao").innerHTML = (fixados ? secao("fixados", "Fixados", fixados) : "") + secao("geral", "Geral", geral) + secao("squads", "Squads", times) + secao("comites", "Comitês", comites) +
+      secao("sobre", "Sobre", item("como", "Como foi feito", 0, icone("documento")));
+    $("atalhos-menu").innerHTML = [["inicio", "Visão geral", "inicio"]].concat(ATALHOS.slice(0, 4)).map(function (a) {
+      return '<a href="#/' + a[0] + '" title="' + a[1] + '" aria-label="' + a[1] + '"' + (rota === a[0] ? ' aria-current="page"' : "") + ">" + icone(a[2]) + "</a>";
+    }).join("");
     $("relogio").textContent = quando(/^(dashboards|planejamento)/.test(rota) ? semana().fechamento : null);
   }
   function relogio(rota) {
@@ -525,7 +640,7 @@
   function rotaAtual() {
     var p = location.hash.replace(/^#\/?/, "").split("/"), aba = p[2];
     var valida = function (lista, padrao) { return lista.indexOf(aba) < 0 ? padrao : aba; };
-    if (p[0] === "squad" && squads.some(function (s) { return slug(s) === p[1]; })) return "squad/" + p[1] + "/" + valida(["painel", "semana", "solicitacoes", "entregas"], "painel");
+    if (p[0] === "squad" && squads.some(function (s) { return slug(s) === p[1]; })) return "squad/" + p[1] + "/" + valida(["painel", "semana", "solicitacoes", "entregas", "aguardando"], "painel");
     if (p[0] === "comite" && comitePor(p[1])) return "comite/" + p[1] + "/" + valida(["painel", "tarefas", "membros"], "painel");
     if (p[0] === "dashboards") return "dashboards/" + (["geral", "comparar", "mes", "atencao", "fila", "relatorio"].indexOf(p[1]) < 0 ? "geral" : p[1]);
     if (p[0] === "processos") return "processos/" + (["painel", "quadro", "encerrados"].indexOf(p[1]) < 0 ? "painel" : p[1]);
@@ -562,6 +677,26 @@
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && $("hub").classList.contains("aberto")) alternarMenu(false); });
   $("detalhe").addEventListener("click", function (e) { if (e.target === this) this.close(); });
+  $("navegacao").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-fav]");
+    if (b) {
+      var f = favoritos().slice(), n = f.indexOf(b.dataset.fav);
+      if (n < 0) f.push(b.dataset.fav); else f.splice(n, 1);
+      estado.favoritos = f;
+      try { localStorage.setItem("hub-favoritos", JSON.stringify(f)); } catch (err) { /* sem armazenamento: vale só nesta visita */ }
+      menu(rotaAtual());
+      var volta = document.querySelector('#navegacao [data-fav="' + b.dataset.fav + '"]');
+      if (volta) volta.focus();
+      return;
+    }
+    var t = e.target.closest("summary");
+    if (t) estado.fechadas[t.parentNode.dataset.secao] = t.parentNode.open;
+  });
+  document.addEventListener("click", function (e) {
+    var menuFiltro = document.querySelector("details.filtro[open]");
+    if (menuFiltro && e.target.isConnected && !menuFiltro.contains(e.target)) menuFiltro.open = false;
+  });
+  $("conteudo").addEventListener("click", function (e) { var p = e.target.closest("[data-pessoa]"); if (p) { estado.pessoa = p.dataset.pessoa; location.hash = "#/meu"; } });
   $("conteudo").addEventListener("click", function (e) { var b = e.target.closest("[data-id]"); if (b) abrirDetalhe(b.dataset.id); b = e.target.closest("[data-processo]"); if (b) P.abrirProcesso(b.dataset.processo); });
   $("f-semana").addEventListener("change", function () { mudarSemana(+this.value); });
   $("momentos").addEventListener("click", function (e) {

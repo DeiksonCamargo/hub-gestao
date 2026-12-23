@@ -1,12 +1,12 @@
 fonte,departamento_id,squad
-acessorias,1,Fiscal
-acessorias,2,Contábil
-acessorias,3,Pessoal
-acessorias,4,Financeiro
-acessorias,5,Atendimento
-acessorias,6,Fiscal
-huggy,501,Atendimento
-huggy,502,Fiscal
-huggy,503,Pessoal
-huggy,504,Financeiro
-huggy,505,Contábil
+acessorias,1,Squad 1
+acessorias,2,Squad 2
+acessorias,3,Squad 3
+acessorias,4,Squad 4
+acessorias,5,Squad 5
+acessorias,6,Squad 1
+huggy,501,Squad 5
+huggy,502,Squad 1
+huggy,503,Squad 3
+huggy,504,Squad 4
+huggy,505,Squad 2

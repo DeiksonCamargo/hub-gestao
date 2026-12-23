@@ -328,11 +328,11 @@ def _processos(rng, catalogo, empresas):
 
 def _atas(rng, catalogo):
     """Kick-off de cada squad na segunda e comitês a cada duas semanas. Marcadas uma semana antes."""
-    reunioes, squads = [], {1: "Fiscal", 2: "Contábil", 3: "Pessoal", 4: "Financeiro", 5: "Atendimento"}
+    reunioes, squads = [], {n: f"Squad {n}" for n in range(1, 6)}
     # a semana seguinte ao fim do período já está marcada, mas ninguém se reuniu ainda
     for s in [*cal.semanas(), cal.semana(cal.FIM + timedelta(days=3))]:
         for ordem, (depto, squad) in enumerate(squads.items()):
-            reunioes.append((s.corte + timedelta(minutes=30 * ordem), "squad", squad, f"Kick-off do squad {squad}",
+            reunioes.append((s.corte + timedelta(minutes=30 * ordem), "squad", squad, f"Kick-off do {squad}",
                              EQUIPES[depto], catalogo["reunioes"]["squads"]))
     for ordem, comite in enumerate(catalogo["comites"]):
         dia = cal.INICIO - timedelta(days=13 - ordem % 2)

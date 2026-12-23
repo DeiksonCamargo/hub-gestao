@@ -37,7 +37,7 @@ window.Paginas = function (h) {
   function linhaAta(v, atual) {
     var a = v.a;
     return '<li><a href="#/atas/' + a.id + '"' + (a.id === atual ? ' aria-current="true"' : "") + '><span class="data"><b>' + a.inicio.slice(8, 10) + "</b>" + h.mes(a.inicio) + "</span><span><b>" + esc(a.titulo) + "</b><small>" +
-      h.diaSemana(a.inicio) + ", " + a.inicio.slice(11, 16) + (v.feita ? " · " + plural(a.pautas.length, "pauta", "pautas") : "") + "</small></span>" + (v.feita ? "" : '<span class="selo s-f">Agendada</span>') + "</a></li>";
+      h.diaSemana(a.inicio) + ", " + a.inicio.slice(11, 16) + (v.feita ? ", " + plural(a.pautas.length, "pauta", "pautas") : "") + "</small></span>" + (v.feita ? "" : '<span class="selo s-f">Agendada</span>') + "</a></li>";
   }
   function detalheAta(v) {
     if (!v) return '<p class="vazio">Nenhuma ata neste momento.</p>';
@@ -74,7 +74,7 @@ window.Paginas = function (h) {
     return { html: h.cabeca("Central de Atas", "Kick-offs dos squads e reuniões dos comitês, até " + h.quando() + ".") +
       '<div class="ferramentas"><input type="search" id="busca-ata" placeholder="Buscar pauta, decisão ou pessoa" aria-label="Buscar nas atas" value="' + esc(filtro.ata) + '"><select id="f-grupo" aria-label="Squad ou comitê">' +
       opcao("", "Todos os squads e comitês", filtro.grupo) + grupos.map(function (g) { return opcao(g, g, filtro.grupo); }).join("") + "</select></div>" +
-      '<div class="mestre' + (escolhida ? " aberto" : "") + '"><div class="lado cartao" id="lista-atas"></div><article class="cartao leitura"><a class="voltar" href="#/atas">← Todas as atas</a>' + detalheAta(atual) + "</article></div>",
+      '<div class="mestre' + (escolhida ? " aberto" : "") + '"><div class="lado cartao" id="lista-atas"></div><article class="cartao leitura"><a class="voltar" href="#/atas">Voltar para as atas</a>' + detalheAta(atual) + "</article></div>",
     depois: function () {
       ligarCampo("busca-ata", "ata", lista);
       ligarCampo("f-grupo", "grupo", lista);
@@ -106,7 +106,7 @@ window.Paginas = function (h) {
   }
   function linhasProcesso(l, vazio) {
     return l.length ? '<ul class="linhas">' + l.map(function (x) {
-      return '<li><button type="button" data-processo="' + x.p.id + '"><span><b>' + esc(x.p.empresa) + "</b><small>" + esc(x.p.tipo) + " · " + esc(x.nome) + " · " + esc(x.p.responsavel) + "</small></span>" + (x.ativo ? avisoParado(x) : "") + "</button></li>";
+      return '<li><button type="button" data-processo="' + x.p.id + '"><span><b>' + esc(x.p.empresa) + "</b><small>" + esc(x.p.tipo) + ", etapa: " + esc(x.nome) + ", com " + esc(x.p.responsavel) + "</small></span>" + (x.ativo ? avisoParado(x) : "") + "</button></li>";
     }).join("") + "</ul>" : '<p class="vazio">' + vazio + "</p>";
   }
   function agrupar(lista, campo) {
@@ -206,7 +206,7 @@ window.Paginas = function (h) {
       h.indicador("Prioridade alta", conta(itens, recortes.alta), "alta ou muito alta") + h.indicador("Sem responsável", conta(itens, recortes["sem-dono"]), "precisam de dono") + "</div>" +
       h.cartao("Carga por pessoa e dia", '<p class="nota">Mude o responsável ou o dia de um item na lista abaixo e veja a carga se ajustar. É uma simulação: nada fica gravado.</p>' + grade, feitas ? '<button type="button" class="ver" id="desfazer">Desfazer ' + plural(feitas, "mudança", "mudanças") + "</button>" : "") +
       h.cartao("O que entra na semana", '<p class="nota">Ordem sugerida: primeiro o que venceu, depois a prioridade e o prazo.</p>' + (mostra.length ? '<ul class="linhas planejar">' + mostra.map(function (x) {
-        return "<li" + (x.mudou ? ' class="mudou"' : "") + "><span><b>" + esc(x.i.titulo) + "</b><small>" + h.TIPO[x.i.tipo] + " · " + esc(x.i.comite ? h.comitePor(x.i.comite).nome : x.i.empresa) + '</small></span><span class="selos">' + (x.vencido ? '<span class="atraso">Venceu em ' + h.dia(x.i.prazo) + "</span>" : "") + h.prioridade(x.i.prioridade) + h.selo(x.i.andamento) + '</span><span class="escolhas">' + seletor(x) + "</span></li>";
+        return "<li" + (x.mudou ? ' class="mudou"' : "") + "><span><b>" + esc(x.i.titulo) + "</b><small>" + h.TIPO[x.i.tipo] + ", " + esc(x.i.comite ? h.comitePor(x.i.comite).nome : x.i.empresa) + '</small></span><span class="selos">' + (x.vencido ? '<span class="atraso">Venceu em ' + h.dia(x.i.prazo) + "</span>" : "") + h.prioridade(x.i.prioridade) + h.selo(x.i.andamento) + '</span><span class="escolhas">' + seletor(x) + "</span></li>";
       }).join("") + "</ul>" : '<p class="vazio">Nada neste recorte.</p>') + (vistos.length > mostra.length ? '<button type="button" class="mais" id="ver-tudo">Ver mais ' + (vistos.length - mostra.length) + "</button>" : ""), "<b>" + vistos.length + "</b>"),
     depois: function () {
       $("f-squad").addEventListener("change", function () { filtro.squad = this.value; filtro.tudo = false; h.desenhar(); $("f-squad").focus(); });
@@ -240,7 +240,7 @@ window.Paginas = function (h) {
     };
     return { html: h.cabeca("Wiki", "Combinados e rotinas do escritório fictício.") +
       '<div class="ferramentas"><input type="search" id="busca-wiki" placeholder="Buscar na wiki" aria-label="Buscar na wiki" value="' + esc(filtro.wiki) + '"></div>' +
-      '<div class="mestre' + (artigo ? " aberto" : "") + '"><div class="lado cartao" id="lista-wiki"></div><article class="cartao leitura texto"><a class="voltar" href="#/wiki">← Todos os textos</a><p class="nota">' + atual.secao + "</p><h2>" + atual.titulo + "</h2>" + atual.html + "</article></div>",
+      '<div class="mestre' + (artigo ? " aberto" : "") + '"><div class="lado cartao" id="lista-wiki"></div><article class="cartao leitura texto"><a class="voltar" href="#/wiki">Voltar para os textos</a><p class="nota">' + atual.secao + "</p><h2>" + atual.titulo + "</h2>" + atual.html + "</article></div>",
     depois: function () { ligarCampo("busca-wiki", "wiki", lista); lista(); } };
   }
 
