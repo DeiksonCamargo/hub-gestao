@@ -1,0 +1,69 @@
+name: pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: planejado
+          POSTGRES_USER: planejado
+          POSTGRES_PASSWORD: so-no-ci
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U planejado" --health-interval 5s --health-retries 20
+    env:
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: "5433"
+      POSTGRES_DB: planejado
+      POSTGRES_USER: planejado
+      POSTGRES_PASSWORD: so-no-ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Testes em Python
+        run: python -m unittest discover -s tests -t .
+      - name: Oito semanas de carga
+        run: python simular.py
+      - name: Modelos e testes de dados
+        run: |
+          cp profiles.yml.example profiles.yml
+          dbt build --profiles-dir .
+      - name: Conferência contra os eventos do gerador
+        run: python -m exportar.conferir
+      - name: O JSON publicado é o que o pipeline gera
+        run: |
+          python -m exportar.gerar_json
+          git diff --exit-code site/dados.json
+
+  pagina:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: pipeline
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: publicar
+        uses: actions/deploy-pages@v4
