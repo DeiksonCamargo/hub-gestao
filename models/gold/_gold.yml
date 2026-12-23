@@ -1,0 +1,30 @@
+version: 2
+
+models:
+  - name: gld_semanas
+    description: Corte e fechamento de cada semana, ajustados por feriado.
+    columns:
+      - {name: semana, data_tests: [unique, not_null]}
+  - name: gld_kickoff_itens
+    description: Uma linha por item em cada semana. O planejado é o retrato do corte e não muda depois.
+    data_tests:
+      - chave_unica: {arguments: {colunas: [semana, item_id]}}
+    columns:
+      - {name: origem, data_tests: [not_null, {accepted_values: {arguments: {values: [planejado, entrou depois]}}}]}
+      - name: situacao
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [concluído, aguardando cliente, reprogramado, sem responsável, chegou perto do prazo, em aberto]
+      - {name: squad, data_tests: [not_null]}
+      - {name: empresa, data_tests: [not_null]}
+  - name: gld_semana_squad
+    description: Planejado, entrou depois e concluídos por semana e squad.
+    data_tests:
+      - chave_unica: {arguments: {colunas: [semana, squad]}}
+  - name: gld_sla
+    description: Tempo em horário útil até resolver a solicitação ou até o primeiro atendimento.
+    columns:
+      - {name: item_id, data_tests: [unique, not_null]}
+      - {name: minutos, data_tests: [not_null]}
+      - {name: resultado, data_tests: [{accepted_values: {arguments: {values: [cumpriu, estourou, em andamento, sem atendimento]}}}]}

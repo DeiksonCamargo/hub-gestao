@@ -1,0 +1,39 @@
+version: 2
+
+models:
+  - name: slv_empresas
+    columns:
+      - {name: empresa_id, data_tests: [unique, not_null]}
+      - {name: empresa, data_tests: [not_null]}
+  - name: slv_departamentos
+    description: Departamentos das duas ferramentas, com o squad de cada um.
+    columns:
+      - {name: squad, description: Nulo indica departamento novo na fonte sem squad definido no seed., data_tests: [not_null]}
+  - name: slv_agentes
+    columns:
+      - {name: agente_id, data_tests: [unique, not_null]}
+  - name: slv_entregas_versoes
+    description: Uma linha por mudança de estado de cada entrega (decisão 0003).
+    data_tests:
+      - uma_versao_vigente: {arguments: {chave: entrega_id}}
+    columns:
+      - {name: prazo, data_tests: [not_null]}
+      - {name: tipo, data_tests: [{accepted_values: {arguments: {values: [O, T]}}}]}
+  - name: slv_solicitacoes_versoes
+    description: Uma linha por mudança de estado de cada solicitação.
+    data_tests:
+      - uma_versao_vigente: {arguments: {chave: solicitacao_id}}
+    columns:
+      - {name: aberta_em, data_tests: [not_null]}
+      - {name: status, data_tests: [{accepted_values: {arguments: {values: [Nova, Resolvendo, Cliente, Finalizada]}}}]}
+  - name: slv_atendimentos_versoes
+    description: Uma linha por mudança de estado de cada atendimento.
+    data_tests:
+      - uma_versao_vigente: {arguments: {chave: atendimento_id}}
+    columns:
+      - {name: aberto_em, data_tests: [not_null]}
+  - name: slv_itens_versoes
+    description: Entregas e solicitações no mesmo formato.
+    columns:
+      - {name: squad, data_tests: [not_null]}
+      - {name: empresa_id, data_tests: [{relationships: {arguments: {to: ref('slv_empresas'), field: empresa_id}}}]}

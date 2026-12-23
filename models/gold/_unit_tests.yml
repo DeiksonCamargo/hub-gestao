@@ -1,0 +1,127 @@
+unit_tests:
+  - name: semanas_com_feriado_na_segunda_e_na_sexta
+    description: O corte vai para a terça e o fechamento volta para a quinta.
+    model: gld_semanas
+    overrides:
+      vars: {primeira_semana: "2026-10-05", ultima_semana: "2026-10-19"}
+    given:
+      - input: ref('feriados')
+        rows:
+          - {data: 2026-10-12}
+          - {data: 2026-10-23}
+    expect:
+      rows:
+        - {semana: 2026-10-05, fim: 2026-10-09, corte: "2026-10-05 09:00:00", fechamento: "2026-10-09 16:00:00"}
+        - {semana: 2026-10-12, fim: 2026-10-16, corte: "2026-10-13 09:00:00", fechamento: "2026-10-16 16:00:00"}
+        - {semana: 2026-10-19, fim: 2026-10-23, corte: "2026-10-19 09:00:00", fechamento: "2026-10-22 16:00:00"}
+
+  - name: kickoff_separa_planejado_do_que_entrou_depois
+    description: >
+      Uma semana (05 a 09/10) e a seguinte. Cada item é um caso; o nome diz o que se espera.
+    model: gld_kickoff_itens
+    given:
+      - input: ref('feriados')
+        rows: []
+      - input: ref('slv_empresas')
+        rows:
+          - {empresa_id: 1, empresa: Empresa}
+      - input: ref('gld_semanas')
+        rows:
+          - {semana: 2026-10-05, fim: 2026-10-09, corte: "2026-10-05 09:00:00", fechamento: "2026-10-09 16:00:00"}
+          - {semana: 2026-10-12, fim: 2026-10-16, corte: "2026-10-12 09:00:00", fechamento: "2026-10-16 16:00:00"}
+      - input: ref('slv_itens_versoes')
+        format: sql
+        rows: |
+          select item_id, tipo, 'x'::text as titulo, 1 as empresa_id, 'Fiscal'::text as squad, responsavel,
+                 prazo::date as prazo, concluido, aguardando as aguardando_cliente,
+                 visto_em::timestamp as visto_em, valido_ate::timestamp as valido_ate
+          from (values
+            -- planejado e concluído na semana
+            ('feito', 'entrega', 'Ana', '2026-10-08', false, false, '2026-10-04 18:00', '2026-10-07 18:00'),
+            ('feito', 'entrega', 'Ana', '2026-10-08', true,  false, '2026-10-07 18:00', null),
+            -- vencido antes da semana e ainda aberto: planejado nas duas semanas
+            ('vencido', 'entrega', 'Ana', '2026-10-01', false, false, '2026-10-04 18:00', null),
+            -- prazo empurrado depois do corte: continua planejado, como reprogramado
+            ('empurrado', 'entrega', 'Ana', '2026-10-09', false, false, '2026-10-04 18:00', '2026-10-06 18:00'),
+            ('empurrado', 'entrega', 'Ana', '2026-10-30', false, false, '2026-10-06 18:00', null),
+            -- prazo trazido para a semana: entrou depois
+            ('trazido', 'entrega', 'Ana', '2026-10-30', false, false, '2026-10-04 18:00', '2026-10-07 18:00'),
+            ('trazido', 'entrega', 'Ana', '2026-10-09', false, false, '2026-10-07 18:00', '2026-10-09 09:00'),
+            ('trazido', 'entrega', 'Ana', '2026-10-09', true,  false, '2026-10-09 09:00', null),
+            -- já concluído no corte: fora das duas listas, mesmo com versão nova depois
+            ('pronto', 'entrega', 'Ana', '2026-10-06', true, false, '2026-10-04 18:00', '2026-10-06 18:00'),
+            ('pronto', 'entrega', 'Bia', '2026-10-06', true, false, '2026-10-06 18:00', null),
+            -- solicitação sem prazo, aberta no corte, parada no cliente
+            ('cliente', 'solicitacao', 'Ana', null, false, true, '2026-10-04 18:00', '2026-10-10 18:00'),
+            ('cliente', 'solicitacao', 'Ana', null, true, false, '2026-10-10 18:00', null),
+            -- aberta e finalizada entre duas cargas
+            ('relampago', 'solicitacao', 'Ana', null, true, false, '2026-10-06 18:00', null),
+            -- entrou depois, sem dono
+            ('sem_dono', 'solicitacao', null, null, false, false, '2026-10-07 18:00', '2026-10-10 18:00'),
+            ('sem_dono', 'solicitacao', 'Ana', null, true, false, '2026-10-10 18:00', null),
+            -- chegou no dia do fechamento
+            ('em_cima', 'solicitacao', 'Ana', '2026-10-09', false, false, '2026-10-09 12:00', '2026-10-10 18:00'),
+            ('em_cima', 'solicitacao', 'Ana', '2026-10-09', true, false, '2026-10-10 18:00', null),
+            -- entrega sem prazo não é da semana; futura também não
+            ('futura', 'entrega', 'Ana', '2026-11-20', false, false, '2026-10-04 18:00', null),
+            -- visto depois do fechamento: não conta nesta semana, só na seguinte
+            ('tardio', 'solicitacao', 'Ana', null, false, false, '2026-10-09 18:00', '2026-10-13 18:00'),
+            ('tardio', 'solicitacao', 'Ana', null, true, false, '2026-10-13 18:00', null)
+          ) as v(item_id, tipo, responsavel, prazo, concluido, aguardando, visto_em, valido_ate)
+    expect:
+      rows:
+        - {semana: 2026-10-05, item_id: feito, origem: planejado, concluido: true, situacao: concluído, veio_da_anterior: false}
+        - {semana: 2026-10-05, item_id: vencido, origem: planejado, concluido: false, situacao: em aberto, veio_da_anterior: false}
+        - {semana: 2026-10-05, item_id: empurrado, origem: planejado, concluido: false, situacao: reprogramado, veio_da_anterior: false}
+        - {semana: 2026-10-05, item_id: trazido, origem: entrou depois, concluido: true, situacao: concluído, veio_da_anterior: false}
+        - {semana: 2026-10-05, item_id: cliente, origem: planejado, concluido: false, situacao: aguardando cliente, veio_da_anterior: false}
+        - {semana: 2026-10-05, item_id: relampago, origem: entrou depois, concluido: true, situacao: concluído, veio_da_anterior: false}
+        - {semana: 2026-10-05, item_id: sem_dono, origem: entrou depois, concluido: false, situacao: sem responsável, veio_da_anterior: false}
+        - {semana: 2026-10-05, item_id: em_cima, origem: entrou depois, concluido: false, situacao: chegou perto do prazo, veio_da_anterior: false}
+        - {semana: 2026-10-12, item_id: vencido, origem: planejado, concluido: false, situacao: em aberto, veio_da_anterior: true}
+        - {semana: 2026-10-12, item_id: tardio, origem: planejado, concluido: true, situacao: concluído, veio_da_anterior: false}
+
+  - name: sla_conta_so_horario_util
+    description: Noite, fim de semana e feriado não contam; quem desistiu na fila não foi atendido.
+    model: gld_sla
+    given:
+      - input: ref('feriados')
+        rows:
+          - {data: 2026-10-12}
+      - input: ref('gld_semanas')
+        rows:
+          - {semana: 2026-10-05, fechamento: "2026-10-09 16:00:00"}
+          - {semana: 2026-10-12, fechamento: "2026-10-16 16:00:00"}
+      - input: ref('slv_departamentos')
+        rows:
+          - {fonte: acessorias, departamento_id: 1, squad: Fiscal}
+          - {fonte: huggy, departamento_id: 502, squad: Fiscal}
+      - input: ref('slv_agentes')
+        rows: []
+      - input: ref('slv_solicitacoes_versoes')
+        rows:
+          # sexta 17h até terça 9h, com feriado na segunda: 1h + 1h
+          - {solicitacao_id: 1, departamento_id: 1, aberta_em: "2026-10-09 17:00:00", finalizada_em: "2026-10-13 09:00:00", valido_ate: null}
+          # versão antiga não conta
+          - {solicitacao_id: 1, departamento_id: 1, aberta_em: "2026-10-09 17:00:00", finalizada_em: null, valido_ate: "2026-10-13 18:00:00"}
+          # 4 dias úteis inteiros
+          - {solicitacao_id: 2, departamento_id: 1, aberta_em: "2026-10-05 08:00:00", finalizada_em: "2026-10-08 18:00:00", valido_ate: null}
+          # aberta, já acima da meta no último fechamento
+          - {solicitacao_id: 3, departamento_id: 1, aberta_em: "2026-10-05 08:00:00", finalizada_em: null, valido_ate: null}
+          # aberta e ainda dentro da meta: 16h de sexta menos 15h
+          - {solicitacao_id: 4, departamento_id: 1, aberta_em: "2026-10-16 15:00:00", finalizada_em: null, valido_ate: null}
+      - input: ref('slv_atendimentos_versoes')
+        rows:
+          # chegou às 7h, conta a partir das 8h
+          - {atendimento_id: 1, departamento_id: 502, aberto_em: "2026-10-06 07:00:00", atendido_em: "2026-10-06 08:10:00", encerrado_em: null, valido_ate: null}
+          - {atendimento_id: 2, departamento_id: 502, aberto_em: "2026-10-06 10:00:00", atendido_em: "2026-10-06 10:16:00", encerrado_em: null, valido_ate: null}
+          - {atendimento_id: 3, departamento_id: 502, aberto_em: "2026-10-06 10:00:00", atendido_em: null, encerrado_em: "2026-10-06 10:12:00", valido_ate: null}
+    expect:
+      rows:
+        - {item_id: S-1, minutos: 120.0, resultado: cumpriu}
+        - {item_id: S-2, minutos: 2400.0, resultado: estourou}
+        - {item_id: S-3, minutos: 5280.0, resultado: estourou}
+        - {item_id: S-4, minutos: 60.0, resultado: em andamento}
+        - {item_id: A-1, minutos: 10.0, resultado: cumpriu}
+        - {item_id: A-2, minutos: 16.0, resultado: estourou}
+        - {item_id: A-3, minutos: 12.0, resultado: sem atendimento}

@@ -1,0 +1,40 @@
+name: planejado_x_realizado
+version: "1.0.0"
+profile: planejado_x_realizado
+
+model-paths: ["models"]
+test-paths: ["tests/dbt"]
+macro-paths: ["macros"]
+seed-paths: ["seeds"]
+
+vars:
+  # período simulado: segundas-feiras da primeira e da última semana
+  primeira_semana: "2026-10-05"
+  ultima_semana: "2026-11-23"
+  # expediente, corte e fechamento (horas cheias)
+  abre: 8
+  fecha: 18
+  hora_corte: 9
+  hora_fechamento: 16
+  # metas inventadas para o projeto, em horário útil
+  meta_solicitacao_min: 1800   # 30 horas
+  meta_atendimento_min: 15
+  # item que apareceu a menos disso do fechamento "chegou perto do prazo"
+  perto_do_fechamento_min: 300 # 5 horas
+
+seeds:
+  planejado_x_realizado:
+    +schema: referencia
+    feriados:
+      +column_types: {data: date, nome: text}
+    squads:
+      +column_types: {fonte: text, departamento_id: int, squad: text}
+
+models:
+  planejado_x_realizado:
+    silver:
+      +schema: silver
+      +materialized: table
+    gold:
+      +schema: gold
+      +materialized: table

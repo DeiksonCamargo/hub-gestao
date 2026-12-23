@@ -1,0 +1,23 @@
+version: 2
+
+sources:
+  - name: bronze
+    description: Respostas cruas das duas APIs simuladas, gravadas pela ingestão.
+    schema: bronze
+    tables:
+      - name: respostas
+        description: Uma linha por requisição. Só recebe linhas novas.
+        columns:
+          - name: id
+            data_tests: [unique, not_null]
+          - name: referencia_em
+            description: Relógio da simulação no momento da carga.
+            data_tests: [not_null]
+          - name: fonte
+            data_tests:
+              - accepted_values: {arguments: {values: [acessorias, huggy]}}
+      - name: cargas
+        description: Uma linha por recurso carregado sem falha.
+        columns:
+          - name: id
+            data_tests: [unique, not_null]
