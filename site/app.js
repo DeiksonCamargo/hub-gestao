@@ -322,7 +322,7 @@
         p.slice(0, 10).map(function (x) {
           return '<tr><td class="n"><b>' + x.dias + "</b></td><td>" + esc(x.titulo) + "</td><td>" + esc(x.empresa) + "</td><td>" + esc(x.squad) + "</td><td>" + pessoa(x.responsavel) + "</td></tr>";
         }).join("") + "</tbody></table></div>") +
-      cartao("Sentimento das conversas", conversas ? '<div class="humor">' + ordem.map(function (k) {
+      cartao("Como as conversas terminaram", conversas ? '<div class="humor">' + ordem.map(function (k) {
         return sent[k] ? '<i class="h-' + slug(k) + '" style="flex:' + sent[k] + '"></i>' : "";
       }).join("") + '</div><ul class="barras humores">' + ordem.map(function (k) {
         return '<li><span><i class="marca h-' + slug(k) + '"></i>' + k[0].toUpperCase() + k.slice(1) + "</span><b>" + (sent[k] || 0) + " (" + pct(sent[k] || 0, conversas) + ")</b></li>";
