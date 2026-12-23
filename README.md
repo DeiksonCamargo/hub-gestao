@@ -48,12 +48,16 @@ As metas e os horários foram inventados para o projeto e ficam em `vars`, no `d
 | Página | O que mostra |
 |---|---|
 | Visão geral | a semana no momento escolhido, os squads, os comitês e o que está mais atrasado |
-| Dashboards | planejado e realizado, solicitações esquecidas, SLA e fila, relatório de sexta |
+| Dashboards | planejado e realizado, comparação entre squads e semanas, mês, solicitações esquecidas, SLA e fila, relatório de sexta |
 | Meu kick-off | tudo o que está com uma pessoa, de squad e de comitê |
-| Squad | painel, quadro por dia, por situação ou em lista, solicitações e entregas |
+| Planejamento | o que já se sabe da próxima semana, com simulação de responsável e dia |
+| Central de Atas | kick-offs e reuniões de comitê, com pautas e decisões |
+| Gestão de Processos | aberturas, alterações e encerramentos, por etapa e por quem precisa agir |
+| Wiki | rotinas e glossário do escritório fictício |
+| Squad | painel, quadro por dia, situação, pessoa ou em lista, com prioridade e conversa do item |
 | Comitê | ações abertas e concluídas, e quem participa |
 
-A página é só leitura. Atas, planejamento, processos e wiki não fazem parte desta versão.
+A página é estática: nada do que se muda nela é gravado.
 
 ## O que as APIs exigiram
 
@@ -67,9 +71,10 @@ A página é só leitura. Atas, planejamento, processos e wiki não fazem parte 
 ## Qualidade
 
 - **Testes em Python** do contrato das APIs, do gerador, da ingestão, do relatório e da página.
-- **6 testes unitários no dbt**, com os casos difíceis: feriado na segunda e na sexta, prazo mudado no
+- **9 testes unitários no dbt**, com os casos difíceis: feriado na segunda e na sexta, prazo mudado no
   meio da semana, item aberto e fechado entre duas cargas, minutos úteis atravessando o feriado, o
-  quadro em cada momento e a contagem de dias parados.
+  quadro em cada momento, a contagem de dias parados, a próxima semana, as etapas dos processos e o
+  acumulado do mês.
 - **Testes de dados no dbt**: chaves, valores aceitos, uma versão vigente por item, soma por squad.
 - **Conferência cruzada**: `exportar/conferir.py` recalcula tudo em Python, direto dos eventos do
   gerador, e falha se um item divergir.

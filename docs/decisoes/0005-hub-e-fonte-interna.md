@@ -16,10 +16,16 @@ squad, ver o quadro por dia, saber o que está parado e acompanhar o que os comi
   com contrato próprio. A leitura de sentimento é sorteada pelo gerador; não há modelo de IA por trás.
 - **Ação de comitê é item da semana** do squad de quem responde por ela, como qualquer entrega.
 - **Parado** conta dias úteis desde a última atualização da solicitação, no fechamento da semana.
-- **Só leitura.** A página é estática: nada do que se clica é gravado.
+- **A fonte interna guarda também atas, processos e comentários.** Os três seguem o mesmo relógio: uma
+  ata só tem pautas depois da reunião, e um comentário só aparece depois de escrito.
+- **Planejamento usa o que se sabia no fechamento,** não o que aconteceu depois. É a regra do planejado,
+  aplicada uma sexta antes. Trocar responsável ou dia é simulação e dura até recarregar a página.
+- **Nada é gravado.** A página é estática, sem servidor.
 
 ## Consequências
 
 - Os números da primeira versão mudaram, porque entraram solicitações esquecidas e ações de comitê.
-- A conferência cruzada passou a cobrir também os momentos e as solicitações paradas.
-- Central de atas, planejamento, processos e wiki ficam para a próxima etapa e não aparecem no menu.
+- A conferência cruzada passou a cobrir os momentos, as solicitações paradas, os processos, a próxima
+  semana e os totais por dia. Ela achou um erro que os testes não pegavam: no PostgreSQL, `greatest`
+  ignora nulos, e entregas ainda não feitas contavam como feitas no começo do mês.
+- Atas, comentários e textos da wiki são modelos escritos à mão e sorteados pelo gerador.

@@ -73,7 +73,7 @@ class Extrair(unittest.TestCase):
         bronze, terca = BronzeFalsa(), datetime(2026, 11, 10, 18)
         self.carregar(bronze, datetime(2026, 11, 9, 18))
         self.carregar(bronze, terca)
-        for recurso in ("acoes", "sentimentos"):
+        for recurso in ("acoes", "sentimentos", "processos", "atas", "comentarios"):
             q = parse_qs(urlsplit(self.urls(bronze, recurso, terca)[0]).query)
             self.assertEqual(q["desde"], ["2026-11-09T18:00:00"])
         self.assertNotIn("desde", self.urls(bronze, "comites", terca)[0])

@@ -167,6 +167,15 @@ class Interno(Base):
         self.assertEqual({tuple(sorted(c)) for c in self.get(f"{self.IN}/comites")[1]},
                          {("id", "membros", "nome", "objetivo")})
 
+    def test_processos_atas_e_comentarios(self):
+        campos = {"processos": {"id", "tipo", "responsavel", "passos", "passo", "departamento_id", "empresa_id", "iniciado_em",
+                                "concluido_em", "atualizado_em"},
+                  "atas": {"id", "tipo", "grupo", "titulo", "inicio", "situacao", "participantes", "duracao_min", "pautas"},
+                  "comentarios": {"id", "item", "autor", "texto", "em"}}
+        for recurso, esperado in campos.items():
+            status, corpo = self.get(f"{self.IN}/{recurso}")
+            self.assertEqual((status, set(corpo[0])), (200, esperado), recurso)
+
     def test_sentimentos_em_paginas_de_100(self):
         paginas = self.todas(f"{self.IN}/sentimentos", "pagina", 0)
         self.assertEqual(len(paginas[0]), 100)

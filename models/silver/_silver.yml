@@ -51,3 +51,17 @@ models:
       - {name: andamento, data_tests: [{accepted_values: {arguments: {values: [a fazer, em andamento, aguardando cliente, concluído]}}}]}
       - {name: squad, data_tests: [not_null]}
       - {name: empresa_id, data_tests: [{relationships: {arguments: {to: ref('slv_empresas'), field: empresa_id}}}]}
+  - name: slv_processos_versoes
+    description: Uma linha por etapa vencida em cada processo.
+    data_tests:
+      - uma_versao_vigente: {arguments: {chave: processo_id}}
+    columns:
+      - {name: empresa_id, data_tests: [{relationships: {arguments: {to: ref('slv_empresas'), field: empresa_id}}}]}
+  - name: slv_atas
+    columns:
+      - {name: ata_id, data_tests: [unique, not_null]}
+      - {name: situacao, data_tests: [{accepted_values: {arguments: {values: [agendada, realizada]}}}]}
+  - name: slv_comentarios
+    columns:
+      - {name: comentario_id, data_tests: [unique, not_null]}
+      - {name: item_id, data_tests: [not_null]}

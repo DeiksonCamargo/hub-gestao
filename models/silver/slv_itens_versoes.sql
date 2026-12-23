@@ -11,6 +11,7 @@ select
     false                           as aguardando_cliente,
     case when e.entregue_em is null then 'a fazer' else 'concluído' end as andamento,
     null                            as comite,
+    null                            as prioridade,
     e.visto_em,
     e.valido_ate
 from {{ ref('slv_entregas_versoes') }} as e
@@ -31,6 +32,7 @@ select
     case s.status when 'Nova' then 'a fazer' when 'Resolvendo' then 'em andamento'
                   when 'Cliente' then 'aguardando cliente' else 'concluído' end,
     null,
+    s.prioridade,
     s.visto_em,
     s.valido_ate
 from {{ ref('slv_solicitacoes_versoes') }} as s
@@ -50,6 +52,7 @@ select
     false,
     case when a.situacao = 'concluída' then 'concluído' else a.situacao end,
     a.comite,
+    null,
     a.visto_em,
     a.valido_ate
 from {{ ref('slv_acoes_versoes') }} as a

@@ -263,7 +263,15 @@ class Simulador:
                 "prazo": a["prazo"].isoformat(), "situacao": a["situacao"], "criada_em": _iso(a["criada_em"]),
                 "concluida_em": _iso(a["concluida_em"])} for a in mudaram(self.dados.acoes)],
             "/sentimentos": lambda: [{"atendimento_id": s["id"], "sentimento": s["sentimento"]}
-                                     for s in mudaram(self.dados.sentimentos)]}
+                                     for s in mudaram(self.dados.sentimentos)],
+            "/processos": lambda: [{
+                **{c: p[c] for c in ("id", "tipo", "responsavel", "passos", "passo")}, "departamento_id": p["departamento"],
+                "empresa_id": p["empresa"], "iniciado_em": _iso(p["iniciado_em"]), "concluido_em": _iso(p["concluido_em"]),
+                "atualizado_em": _iso(p["atualizado_em"])} for p in mudaram(self.dados.processos)],
+            "/atas": lambda: [{**{c: v for c, v in a.items() if c != "atualizado_em"}, "inicio": _iso(a["inicio"])}
+                              for a in mudaram(self.dados.atas)],
+            "/comentarios": lambda: [{"id": c["id"], "item": c["item"], "autor": c["autor"], "texto": c["texto"], "em": _iso(c["em"])}
+                                     for c in mudaram(self.dados.comentarios)]}
         if metodo != "GET" or recurso not in listas:
             return 404, {"erro": "não encontrado"}
         return 200, _pagina(listas[recurso](), numero, 100)

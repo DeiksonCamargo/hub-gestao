@@ -16,6 +16,12 @@ def _texto(valor):
     return valor.isoformat(timespec="minutes") if hasattr(valor, "hour") else valor.isoformat()
 
 
+def _sem_vazios(item, *campos):
+    for campo in campos:
+        if not item[campo]:
+            del item[campo]
+
+
 def _no_tempo(itens, momentos, estados):
     """Junta ao item o estado em cada momento. Prazo e responsável só entram se mudaram na semana."""
     por_item = {}
@@ -28,8 +34,23 @@ def _no_tempo(itens, momentos, estados):
             valores = [v[campo] if v else None for v in vistos]
             if any(v and v[campo] != i[campo] for v in vistos):
                 i[nome] = valores
-        if not i["comite"]:
-            del i["comite"]
+        _sem_vazios(i, "comite", "prioridade")
+
+
+def _processos(linhas, quantos):
+    """{processo: [[etapa, dias parado] ou nulo em cada momento]}. Etapa 0 é processo concluído."""
+    saida = {}
+    for l in linhas:
+        saida.setdefault(l["processo_id"], [None] * quantos)[l["ordem"] - 1] = [
+            0 if l["concluido"] else l["passo"], l["dias_parado"]]
+    return saida
+
+
+def _proxima(itens):
+    for i in itens:
+        i["andamento"] = LETRAS[i["andamento"]]
+        _sem_vazios(i, "comite", "prioridade")
+    return itens
 
 
 def main():
@@ -41,7 +62,7 @@ def main():
 
         semanas = []
         for s in ler("select * from gold.gld_semanas order by semana"):
-            itens = ler("""select item_id as id, tipo, titulo, empresa, squad, responsavel, prazo, origem, entrou_em, comite,
+            itens = ler("""select item_id as id, tipo, titulo, empresa, squad, responsavel, prazo, origem, entrou_em, comite, prioridade,
                                   concluido, situacao, veio_da_anterior
                            from gold.gld_kickoff_itens where semana = %s
                            order by squad, responsavel nulls first, prazo nulls last, item_id""", s["semana"])
@@ -59,15 +80,37 @@ def main():
             semanas.append({"id": s["semana"], "rotulo": periodo(s["semana"]), "corte": s["corte"],
                             "fechamento": s["fechamento"], "momentos": momentos, "squads": squads,
                             "relatorio": montar(s["semana"], itens), "itens": itens,
-                            "paradas": paradas, "sentimentos": sentimentos})
+                            "paradas": paradas, "sentimentos": sentimentos,
+                            "processos": _processos(ler("""select processo_id, ordem, passo, concluido, dias_parado
+                                from gold.gld_processos_momentos where semana = %s
+                                order by processo_id, ordem""", s["semana"]), len(momentos)),
+                            "proxima": _proxima(ler("""select item_id as id, tipo, titulo, empresa, squad, responsavel, prazo,
+                                andamento, comite, prioridade from gold.gld_proxima_semana where semana = %s
+                                order by squad, prazo nulls last, item_id""", s["semana"]))})
         sla = ler("""select tipo, squad, semana, hora, minutos::float as minutos, meta, resultado from gold.gld_sla
                      where semana >= (select min(semana) from gold.gld_semanas) order by tipo, item_id""")
 
         comites = ler("select comite as id, nome, objetivo, membros from silver.slv_comites order by nome")
         acoes = ler("""select item_id as id, comite, titulo, responsavel, squad, prazo, criada_em as criada,
                               iniciada_em as iniciada, concluida_em as concluida from gold.gld_acoes order by prazo, item_id""")
+        processos = ler("""select p.processo_id as id, p.tipo, e.empresa, d.squad, p.responsavel, p.iniciado_em as inicio, p.passos
+                           from silver.slv_processos_versoes p join silver.slv_empresas e using (empresa_id)
+                           join silver.slv_departamentos d on d.fonte = 'acessorias' and d.departamento_id = p.departamento_id
+                           where p.valido_ate is null order by p.processo_id""")
+        for p in processos:
+            p["passos"] = [[passo["nome"], passo["espera"]] for passo in p["passos"]]
+        atas = ler("""select ata_id as id, tipo, grupo, titulo, inicio, duracao_min as duracao, participantes, pautas
+                      from silver.slv_atas order by inicio, ata_id""")
+        no_site = {i["id"] for s in semanas for i in s["itens"]} | {a["id"] for a in acoes}
+        comentarios = {}
+        for c in ler("select item_id, autor, texto, comentado_em from silver.slv_comentarios order by comentado_em, comentario_id"):
+            if c["item_id"] in no_site:
+                comentarios.setdefault(c["item_id"], []).append([c["autor"], c["texto"], c["comentado_em"]])
+        dias = [list(d.values()) for d in ler("""select dia, squad, previstas, entregues, abertas, finalizadas
+                                                from gold.gld_dias order by dia, squad""")]
 
-    DESTINO.write_text(json.dumps({"semanas": semanas, "comites": comites, "acoes": acoes, "sla": sla}, ensure_ascii=False, default=_texto,
+    DESTINO.write_text(json.dumps({"semanas": semanas, "comites": comites, "acoes": acoes, "processos": processos, "atas": atas,
+                                   "comentarios": comentarios, "dias": dias, "sla": sla}, ensure_ascii=False, default=_texto,
                                   separators=(",", ":")).replace('{"id":', '\n{"id":') + "\n",
                        encoding="utf-8", newline="\n")
     print(f"{DESTINO.name}: {DESTINO.stat().st_size / 1024:.0f} kB, {sum(len(s['itens']) for s in semanas)} itens")

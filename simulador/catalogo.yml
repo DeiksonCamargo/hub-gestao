@@ -70,3 +70,55 @@ comites:
     acoes: [Montar a agenda de treinamentos, Revisar o guia de chegada, Planejar as férias do fim do ano,
             Organizar a conversa individual do mês, Atualizar o mapa de substitutos, Preparar o encontro do time,
             Levantar cursos do próximo semestre, Revisar a escala do feriado]
+
+# Processos com etapas. Cada etapa espera por alguém: Escritório, Cliente ou Órgão.
+processos:
+  - nome: Abertura de empresa
+    passos: [[Reunir documentos, Cliente], [Pedir viabilidade, Órgão], [Registrar na junta, Órgão], [Emitir CNPJ, Órgão],
+             [Fazer inscrição municipal, Órgão], [Configurar nos sistemas, Escritório]]
+  - nome: Alteração contratual
+    passos: [[Conferir a mudança, Escritório], [Colher assinaturas, Cliente], [Registrar na junta, Órgão], [Atualizar cadastros, Escritório]]
+  - nome: Encerramento
+    passos: [[Levantar pendências, Escritório], [Aprovar o distrato, Cliente], [Registrar na junta, Órgão], [Baixar inscrições, Órgão]]
+  - nome: Troca de regime
+    passos: [[Simular cenários, Escritório], [Escolher com o cliente, Cliente], [Enviar a opção, Órgão]]
+
+# Pauta e o que ficou decidido.
+reunioes:
+  squads:
+    - ["O que ficou da semana anterior", "Primeiro o que já venceu. O resto entra na ordem do prazo."]
+    - ["Entregas com prazo até sexta", "Quem terminar antes ajuda quem está com mais itens."]
+    - ["Clientes que não responderam", "Um lembrete hoje e outro na quarta. Sem resposta, avisar a liderança."]
+    - ["Quem está fora na semana", "Os itens de quem está fora mudam de responsável ainda hoje."]
+    - ["Riscos da semana", "Separar uma hora na quinta para o que travar."]
+    - ["Itens sem responsável", "Nenhum item sai da reunião sem dono."]
+    - ["O que entrou depois do corte", "Anotar a origem para conversar no fechamento."]
+  comites:
+    qualidade:
+      - ["Retificações do mês", "Registrar a causa de cada uma na própria tarefa."]
+      - ["Checklists em uso", "Manter um só modelo por tipo de entrega."]
+      - ["Amostra conferida", "Repetir a conferência com outra carteira."]
+      - ["Erros que se repetem", "Tratar primeiro o que aparece em mais de um squad."]
+    tecnologia:
+      - ["Rotinas manuais", "Começar pela que toma mais tempo do time."]
+      - ["Testes em andamento", "Só ampliar depois de duas semanas sem erro."]
+      - ["Acessos e senhas", "Rever os acessos de quem mudou de função."]
+      - ["Pedidos dos squads", "Responder todo pedido com uma data."]
+    clientes:
+      - ["Reclamações recentes", "Ligar antes de escrever quando o assunto for delicado."]
+      - ["Fila nos horários de pico", "Reforçar o atendimento entre dez e onze."]
+      - ["Mensagens padrão", "Trocar termos técnicos por palavras simples."]
+      - ["Clientes novos", "Fazer um contato na primeira e na quarta semana."]
+    pessoas:
+      - ["Quem está chegando", "Escolher uma pessoa de referência para o primeiro mês."]
+      - ["Férias e folgas", "Fechar a escala com um mês de antecedência."]
+      - ["Treinamentos", "Dar preferência a temas pedidos pelo time."]
+      - ["Conversas individuais", "Reservar meia hora por pessoa."]
+
+comentarios:
+  inicio: [Vou cuidar disto., Comecei hoje., Já olhei e consigo fechar nesta semana., Peguei este item.]
+  espera: [Pedi ao cliente o documento que falta., Mandei mensagem e estou aguardando., Falta a confirmação do cliente.]
+  volta: [O cliente respondeu. Retomando., Documento recebido., Resposta chegou hoje cedo.]
+  prazo: [Combinei um prazo novo., O prazo mudou depois da conversa com o cliente.]
+  fim: [Feito., Enviado e conferido., Pronto. Pode encerrar.]
+  colega: ["Precisa de ajuda?", Tenho um modelo parecido que pode servir., Me avisa quando terminar., Posso conferir quando estiver pronto.]

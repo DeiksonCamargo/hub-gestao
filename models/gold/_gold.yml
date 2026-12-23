@@ -45,6 +45,20 @@ models:
     description: Conversas por semana, squad e sentimento.
     data_tests:
       - chave_unica: {arguments: {colunas: [semana, squad, sentimento]}}
+  - name: gld_proxima_semana
+    description: O que já se sabia, no fechamento, sobre a semana seguinte.
+    data_tests:
+      - chave_unica: {arguments: {colunas: [semana, item_id]}}
+    columns:
+      - {name: squad, data_tests: [not_null]}
+  - name: gld_processos_momentos
+    description: A etapa de cada processo em cada momento do quadro.
+    data_tests:
+      - chave_unica: {arguments: {colunas: [semana, processo_id, ordem]}}
+  - name: gld_dias
+    description: Entregas e solicitações de cada dia útil, por squad.
+    data_tests:
+      - chave_unica: {arguments: {colunas: [dia, squad]}}
   - name: gld_sla
     description: Tempo em horário útil até resolver a solicitação ou até o primeiro atendimento.
     columns:

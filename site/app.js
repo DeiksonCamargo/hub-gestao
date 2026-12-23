@@ -5,10 +5,12 @@
   var todos = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
   var LETRA = { n: "A fazer", f: "Em andamento", c: "Aguardando cliente", k: "Concluído" };
   var TIPO = { entrega: "Entrega", solicitacao: "Solicitação", acao: "Comitê" };
+  var NIVEIS = ["Muito alta", "Alta", "Média", "Baixa"];
   var DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
   var LIMITE = 8; // cartões por coluna antes do "Ver mais"
-  var dados, squads = [], pessoas = [];
-  var estado = { semana: 0, m: 0, pessoa: "", vista: "dias", mostrar: "todos", busca: "", dono: "", abertas: {} };
+  var dados, squads = [], pessoas = [], donoDo = {};
+  var estado = { semana: 0, m: 0, pessoa: "", vista: "dias", mostrar: "todos", busca: "", dono: "", nivel: "", abertas: {} };
+  var P; // páginas de paginas.js
 
   // ---------- Texto e datas ----------
   function pct(parte, todo) { return todo ? Math.round(100 * parte / todo) + "%" : "sem itens"; }
@@ -23,6 +25,9 @@
   function slug(t) { return t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
   function iniciais(nome) { return nome ? nome.slice(0, 2).toUpperCase() : "?"; }
 
+  function somarMinutos(iso, n) { return new Date(Date.UTC(+iso.slice(0, 4), iso.slice(5, 7) - 1, +iso.slice(8, 10), +iso.slice(11, 13), +iso.slice(14, 16) + n)).toISOString().slice(0, 16); }
+  function mes(iso) { return ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][iso.slice(5, 7) - 1]; }
+
   // ---------- O que se vê no momento escolhido ----------
   function semana() { return dados.semanas[estado.semana]; }
   function momento() { return semana().momentos[estado.m]; }
@@ -31,15 +36,16 @@
     if (letra === "-") return null;
     var prazo = i.prazos ? i.prazos[estado.m] : i.prazo, dono = i.donos ? i.donos[estado.m] : i.responsavel;
     var hoje = momento().slice(0, 10), aberto = letra !== "k";
-    return { base: i, id: i.id, tipo: i.tipo, titulo: i.titulo, empresa: i.empresa, squad: i.squad, comite: i.comite, letra: letra, aberto: aberto,
+    return { base: i, id: i.id, prioridade: i.prioridade, falas: conversa(i.id).length, tipo: i.tipo, titulo: i.titulo, empresa: i.empresa, squad: i.squad, comite: i.comite, letra: letra, aberto: aberto,
       prazo: prazo, dono: dono, depois: i.origem !== "planejado", atraso: aberto && prazo && prazo < hoje ? Math.round((utc(hoje) - utc(prazo)) / 864e5) : 0 };
   }
+  function conversa(id) { return (dados.comentarios[id] || []).filter(function (c) { return c[2] <= momento(); }); }
   function itens(filtro) { return semana().itens.map(noMomento).filter(function (i) { return i && (!filtro || filtro(i)); }); }
   function acoesDe(comite) {
     var agora = momento(), hoje = agora.slice(0, 10);
     return dados.acoes.filter(function (a) { return (!comite || a.comite === comite) && a.criada <= agora; }).map(function (a) {
       var letra = a.concluida && a.concluida <= agora ? "k" : a.iniciada && a.iniciada <= agora ? "f" : "n", aberto = letra !== "k";
-      return { id: a.id, tipo: "acao", titulo: a.titulo, empresa: "Interno", squad: a.squad, comite: a.comite, letra: letra, aberto: aberto,
+      return { id: a.id, falas: conversa(a.id).length, tipo: "acao", titulo: a.titulo, empresa: "Interno", squad: a.squad, comite: a.comite, letra: letra, aberto: aberto,
         prazo: a.prazo, dono: a.responsavel, atraso: aberto && a.prazo < hoje ? Math.round((utc(hoje) - utc(a.prazo)) / 864e5) : 0, acao: a };
     });
   }
@@ -67,12 +73,14 @@
   }
   function selo(letra) { return '<span class="selo s-' + letra + '">' + LETRA[letra] + "</span>"; }
   function atraso(i) { return i.atraso ? '<span class="atraso">' + plural(i.atraso, "dia", "dias") + " de atraso</span>" : ""; }
+  function prioridade(p) { return p ? '<span class="nivel n-' + slug(p).replace(" ", "-") + '"><i aria-hidden="true"></i>' + p + "</span>" : ""; }
+  function falas(n) { return n ? '<span class="falas" title="' + plural(n, "comentário", "comentários") + '"><i aria-hidden="true"></i>' + n + '<span class="so-leitor"> ' + (n === 1 ? "comentário" : "comentários") + "</span></span>" : ""; }
   function cartaoItem(i) {
     return '<button type="button" class="item t-' + i.tipo + (i.aberto ? "" : " feito") + '" data-id="' + i.id + '">' +
       '<span class="linha"><span class="tipo">' + TIPO[i.tipo] + "</span>" + (i.depois ? '<span class="novo">Entrou depois</span>' : "") + "</span>" +
       "<b>" + esc(i.titulo) + "</b><small>" + esc(i.comite ? comitePor(i.comite).nome : i.empresa) + "</small>" +
-      '<span class="linha">' + selo(i.letra) + atraso(i) + "</span>" +
-      '<span class="linha">' + pessoa(i.dono) + "<small>" + dia(i.prazo) + "</small></span></button>";
+      '<span class="selos">' + selo(i.letra) + atraso(i) + prioridade(i.aberto && i.prioridade) + "</span>" +
+      '<span class="linha">' + pessoa(i.dono) + '<span class="fim">' + falas(i.falas) + "<small>" + dia(i.prazo) + "</small></span></span></button>";
   }
   function linhas(lista, vazio) {
     return lista.length ? '<ul class="linhas">' + lista.map(function (i) {
@@ -87,15 +95,23 @@
     }).join("") + "</nav>";
   }
   function cabeca(titulo, texto) { return '<header class="cabeca"><h1>' + esc(titulo) + "</h1>" + (texto ? "<p>" + texto + "</p>" : "") + "</header>"; }
-  function quando(m) {
+  function quando(m, comMinutos) {
     m = m || momento();
-    return ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"][new Date(utc(m)).getUTCDay()] + ", " + dia(m) + " às " + hora(m);
+    return ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"][new Date(utc(m)).getUTCDay()] + ", " + dia(m) + " às " + (comMinutos ? m.slice(11, 16) : hora(m));
   }
 
   // ---------- Quadro da semana ----------
   function colunasDoQuadro(lista) {
     if (estado.vista === "situacao") {
       return ["n", "f", "c", "k"].map(function (l) { return { id: l, nome: LETRA[l], itens: lista.filter(function (i) { return i.letra === l; }) }; });
+    }
+    if (estado.vista === "pessoas") {
+      var nomes = [];
+      lista.forEach(function (i) { var d = i.dono || ""; if (nomes.indexOf(d) < 0) nomes.push(d); });
+      return nomes.sort().map(function (d) {
+        var dela = lista.filter(function (i) { return (i.dono || "") === d; });
+        return { id: "p-" + d, nome: esc(d || "Sem responsável"), nota: conta(dela, function (i) { return i.aberto; }) + " em aberto", alerta: !d, itens: dela };
+      });
     }
     var seg = semana().id, sex = somarDias(seg, 4), hoje = momento().slice(0, 10);
     var cols = [{ id: "antes", nome: "De antes", nota: "prazo vencido", alerta: true, itens: lista.filter(function (i) { return i.prazo && i.prazo < seg; }) }];
@@ -112,7 +128,7 @@
   function desenharQuadro(origem) {
     var alvo = $("quadro"), busca = slug(estado.busca.trim());
     var lista = origem.filter(function (i) {
-      return (!estado.dono || (i.dono || "-") === estado.dono) &&
+      return (!estado.dono || (i.dono || "-") === estado.dono) && (!estado.nivel || i.prioridade === estado.nivel) &&
         (!busca || slug(i.titulo + " " + i.empresa + " " + (i.dono || "") + " " + i.id).indexOf(busca) >= 0) &&
         ({ todos: true, abertos: i.aberto, atrasados: i.atraso > 0, depois: i.depois })[estado.mostrar];
     }).sort(function (a, b) { return (a.letra === "k") - (b.letra === "k") || porAtraso(a, b); });
@@ -120,10 +136,10 @@
     if (!lista.length) { alvo.className = ""; alvo.innerHTML = '<p class="vazio">Nenhum item com esse filtro neste momento.</p>'; return; }
     if (estado.vista === "lista") {
       alvo.className = "cartao";
-      alvo.innerHTML = '<div class="rolavel"><table class="itens"><thead><tr><th>Item</th><th>Empresa</th><th>Responsável</th><th>Prazo</th><th>Situação</th></tr></thead><tbody>' +
+      alvo.innerHTML = '<div class="rolavel"><table class="itens"><thead><tr><th>Item</th><th>Empresa</th><th>Responsável</th><th>Prazo</th><th>Prioridade</th><th>Situação</th></tr></thead><tbody>' +
         lista.map(function (i) {
           return '<tr><td><button type="button" class="ligacao" data-id="' + i.id + '">' + esc(i.titulo) + "</button>" + (i.depois ? ' <span class="novo">Entrou depois</span>' : "") + "</td><td>" + esc(i.empresa) +
-            "</td><td>" + pessoa(i.dono) + "</td><td>" + (atraso(i) || dia(i.prazo)) + "</td><td>" + selo(i.letra) + "</td></tr>";
+            "</td><td>" + pessoa(i.dono) + "</td><td>" + (atraso(i) || dia(i.prazo)) + "</td><td>" + prioridade(i.prioridade) + "</td><td>" + selo(i.letra) + "</td></tr>";
         }).join("") + "</tbody></table></div>";
       return;
     }
@@ -144,17 +160,20 @@
     var donos = [];
     origem.forEach(function (i) { var d = i.dono || "-"; if (donos.indexOf(d) < 0) donos.push(d); });
     if (donos.indexOf(estado.dono) < 0) estado.dono = "";
+    if (semDono && estado.vista === "pessoas") estado.vista = "dias";
     return { html: '<div class="ferramentas"><input type="search" id="busca" placeholder="Buscar item, empresa ou pessoa" aria-label="Buscar" value="' + esc(estado.busca) + '">' +
       (semDono ? "" : '<select id="f-dono" aria-label="Responsável"><option value="">Todos os responsáveis</option>' + donos.sort().map(function (d) {
         return '<option value="' + esc(d) + '"' + (d === estado.dono ? " selected" : "") + ">" + (d === "-" ? "Sem responsável" : esc(d)) + "</option>";
       }).join("") + "</select>") +
+      '<select id="f-nivel" aria-label="Prioridade"><option value="">Toda prioridade</option>' + NIVEIS.map(function (n) { return "<option" + (n === estado.nivel ? " selected" : "") + ">" + n + "</option>"; }).join("") + "</select>" +
       opcoes("Mostrar", estado.mostrar, [["todos", "Todos"], ["abertos", "Abertos"], ["atrasados", "Atrasados"], ["depois", "Entraram depois"]]) +
-      opcoes("Ver como", estado.vista, [["dias", "Dias"], ["situacao", "Situação"], ["lista", "Lista"]]) +
+      opcoes("Ver como", estado.vista, [["dias", "Dias"], ["situacao", "Situação"]].concat(semDono ? [] : [["pessoas", "Pessoas"]], [["lista", "Lista"]])) +
       '</div><p class="contagem" id="contagem" role="status"></p><div id="quadro"></div>',
     depois: function () {
       var refazer = function () { desenharQuadro(origem); };
       $("busca").addEventListener("input", function () { estado.busca = this.value; refazer(); });
       if ($("f-dono")) $("f-dono").addEventListener("change", function () { estado.dono = this.value; refazer(); });
+      $("f-nivel").addEventListener("change", function () { estado.nivel = this.value; refazer(); });
       ["mostrar", "vista"].forEach(function (campo) {
         var botoes = todos("[data-" + campo + "]");
         botoes.forEach(function (b) {
@@ -244,9 +263,10 @@
   }
 
   function paginaComite(c, aba) {
+    var atasDo = dados.atas.filter(function (a) { return a.grupo === c.id && a.duracao && somarMinutos(a.inicio, a.duracao) <= momento(); }).reverse();
     var lista = acoesDe(c.id).sort(porAtraso), abertas = lista.filter(function (a) { return a.aberto; }), feitas = lista.filter(function (a) { return !a.aberto; });
     var noPrazo = conta(feitas, function (a) { return a.acao.concluida.slice(0, 10) <= a.prazo; }), topo = cabeca("Comitê de " + c.nome, esc(c.objetivo)) +
-      abas("comite/" + c.id, aba, [["painel", "Painel"], ["tarefas", "Tarefas"], ["membros", "Membros"]]);
+      abas("comite/" + c.id, aba, [["painel", "Painel"], ["tarefas", "Tarefas"], ["membros", "Membros"]]) + (atasDo.length ? '<p class="nota">Última reunião: <a href="#/atas/' + atasDo[0].id + '">' + dia(atasDo[0].inicio) + ", com " + plural(atasDo[0].pautas.length, "pauta", "pautas") + "</a></p>" : "");
     if (aba === "tarefas") {
       return { html: topo + '<div class="duas">' + cartao("Abertas", linhas(abertas, "Nenhuma ação aberta neste momento."), "<b>" + abertas.length + "</b>") +
         cartao("Concluídas", linhas(feitas.reverse(), "Nenhuma ação concluída até aqui."), "<b>" + feitas.length + "</b>") + "</div>" };
@@ -267,9 +287,9 @@
 
   // ---------- Dashboards ----------
   function dashboards(aba) {
-    var topo = cabeca("Dashboards", aba === "fila" ? "Soma das oito semanas." : "Semana de " + semana().rotulo + ", no fechamento.") +
-      abas("dashboards", aba, [["geral", "Visão geral"], ["atencao", "Atenção"], ["fila", "SLA e fila"], ["relatorio", "Relatório de sexta"]]);
-    var pagina = { geral: dashGeral, atencao: dashAtencao, fila: dashFila, relatorio: dashRelatorio }[aba]();
+    var topo = cabeca("Dashboards", aba === "fila" ? "Soma das oito semanas." : aba === "mes" ? "O mês até " + dia(semana().fechamento) + "." : "Semana de " + semana().rotulo + ", no fechamento.") +
+      abas("dashboards", aba, [["geral", "Visão geral"], ["comparar", "Comparar"], ["mes", "Mês"], ["atencao", "Atenção"], ["fila", "SLA e fila"], ["relatorio", "Relatório de sexta"]]);
+    var pagina = { geral: dashGeral, comparar: dashComparar, mes: dashMes, atencao: dashAtencao, fila: dashFila, relatorio: dashRelatorio }[aba]();
     return { html: topo + pagina.html, depois: pagina.depois };
   }
   function totais(s) {
@@ -278,6 +298,9 @@
   function dashGeral() {
     var s = semana(), t = totais(s), volta = soma(s.squads, "veio_da_anterior"), resumo = dados.semanas.map(totais), motivos = {};
     s.itens.forEach(function (i) { if (!i.concluido) motivos[i.situacao] = (motivos[i.situacao] || 0) + 1; });
+    var ritmo = s.momentos.map(function (m, n) {
+      return { nome: diaSemana(m) + " " + hora(m), t: conta(s.itens, function (i) { return i.andamento[n] !== "-"; }), k: conta(s.itens, function (i) { return i.andamento[n] === "k"; }) };
+    });
     return { html: '<div class="indicadores">' + indicador("Planejado que saiu", pct(t.pc, t.p), t.pc + " de " + plural(t.p, "item", "itens")) +
       indicador("Entrou depois e saiu", pct(t.dc, t.d), t.dc + " de " + plural(t.d, "item", "itens")) +
       indicador("Fora do plano", pct(t.d, t.p + t.d), "do trabalho da semana") + indicador("Vieram da anterior", volta, "itens carregados") + "</div>" +
@@ -291,14 +314,68 @@
       }))) +
       cartao("Por que não saiu", Object.keys(motivos).length ? G.barras(Object.keys(motivos).sort(function (a, b) { return motivos[b] - motivos[a]; }).map(function (m) {
         return { nome: m[0].toUpperCase() + m.slice(1), partes: [{ c: "depois", v: motivos[m] }], texto: String(motivos[m]) };
-      })) : '<p class="vazio">Nada ficou para trás.</p>') + "</div></div>",
+      })) : '<p class="vazio">Nada ficou para trás.</p>') + "</div></div>" +
+      cartao("Como a semana andou", legenda([["total", "Itens da semana"], ["plano", "Concluídos"]]) + '<div id="g-ritmo"></div>' + emTabela(["Momento", "Itens", "Concluídos", "%"], ritmo.map(function (r) { return [r.nome, r.t, r.k, pct(r.k, r.t)]; }))),
     depois: function () {
+      G.linhas($("g-ritmo"), ritmo.map(function (r) { return r.nome; }), [{ c: "total", v: ritmo.map(function (r) { return r.t; }) }, { c: "plano", v: ritmo.map(function (r) { return r.k; }) }],
+        ritmo.map(function (r) { return r.nome + "\n" + r.k + " de " + r.t + " concluídos (" + pct(r.k, r.t) + ")"; }), { largura: innerWidth < 700 ? 420 : 1100, rotulo: "Itens da semana e concluídos em cada momento" });
       G.colunas($("g-semanas"), resumo.map(function (r, n) {
         var w = dados.semanas[n];
         return { nome: dia(w.id), atual: n === estado.semana, partes: [{ c: "plano", v: r.p }, { c: "depois", v: r.d }],
           dica: "Semana de " + w.rotulo + "\nPlanejado: " + r.pc + " de " + r.p + " saíram\nEntrou depois: " + r.dc + " de " + r.d + " saíram",
           botao: function () { mudarSemana(n); } };
       }), { rotulo: "Itens planejados e que entraram depois, por semana" });
+    } };
+  }
+  function dashComparar() {
+    var s = semana(), pessoas = [];
+    s.itens.forEach(function (i) {
+      var nome = i.responsavel || "Sem responsável", p = pessoas.filter(function (x) { return x.nome === nome && x.squad === i.squad; })[0];
+      if (!p) pessoas.push(p = { nome: nome, squad: i.squad, p: 0, pc: 0, d: 0, dc: 0 });
+      var c = i.origem === "planejado" ? "p" : "d";
+      p[c]++;
+      if (i.concluido) p[c + "c"]++;
+    });
+    pessoas.sort(function (a, b) { return a.squad.localeCompare(b.squad) || a.nome.localeCompare(b.nome); });
+    var celula = function (parte, todo, atual) {
+      return '<td' + (atual ? ' class="atual"' : "") + ' style="--n:' + (todo ? Math.round(45 * parte / todo) : 0) + '%" title="' + parte + " de " + todo + '">' + (todo ? pct(parte, todo) : "") + "</td>";
+    };
+    return { html: cartao("Do planejado, quanto saiu", '<p class="nota">Percentual por squad em cada semana. Quanto mais forte a cor, maior a parte que saiu.</p><div class="rolavel"><table class="calor"><thead><tr><th>Squad</th>' +
+        dados.semanas.map(function (w, n) { return "<th" + (n === estado.semana ? ' class="atual"' : "") + ">" + dia(w.id) + "</th>"; }).join("") + "</tr></thead><tbody>" + squads.map(function (q) {
+          return '<tr><th scope="row"><a href="#/squad/' + slug(q) + '/painel">' + q + "</a></th>" + dados.semanas.map(function (w, n) {
+            var r = w.squads.filter(function (x) { return x.squad === q; })[0];
+            return celula(r.planejado_concluido, r.planejado, n === estado.semana);
+          }).join("") + "</tr>";
+        }).join("") + '</tbody><tfoot><tr><th scope="row">Todos</th>' + dados.semanas.map(function (w, n) { var t = totais(w); return celula(t.pc, t.p, n === estado.semana); }).join("") + "</tr></tfoot></table></div>") +
+      cartao("Por pessoa, na semana", '<p class="nota">Em ordem de squad e nome. Não é ranking: cada pessoa cuida de carteiras de tamanhos diferentes.</p>' +
+        tabela(["Pessoa", "Planejado", "Saiu", "%", "Entrou depois", "Saiu", "Em aberto"], pessoas.map(function (p) {
+          return [p.nome + ", " + p.squad, p.p, p.pc, pct(p.pc, p.p), p.d, p.dc, p.p + p.d - p.pc - p.dc];
+        }))) };
+  }
+  function dashMes() {
+    var hoje = semana().fechamento.slice(0, 10), chave = hoje.slice(0, 7), linhasMes = dados.dias.filter(function (d) { return d[0].slice(0, 7) === chave; });
+    var total = function (n, squad, ate) { return linhasMes.reduce(function (t, d) { return t + ((!squad || d[1] === squad) && (!ate || d[0] <= hoje) ? d[n] : 0); }, 0); };
+    var dias = linhasMes.map(function (d) { return d[0]; }).filter(function (d, n, l) { return l.indexOf(d) === n; }), prev = 0, feito = 0;
+    var acumulado = dias.map(function (d) {
+      linhasMes.forEach(function (l) { if (l[0] === d) { prev += l[2]; feito += l[3]; } });
+      return { d: d, p: prev, e: d <= hoje ? feito : null };
+    });
+    var nomeMes = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"][+chave.slice(5) - 1];
+    var devidas = total(2, "", true), feitas = total(3, "", true), abertas = total(4, "", true), fechadas = total(5, "", true);
+    return { html: '<div class="indicadores">' + indicador("Entregas do mês", total(2), "com prazo em " + nomeMes) + indicador("Já saíram", feitas, pct(feitas, total(2)) + " do mês") +
+      indicador("Venceram até aqui", devidas, feitas >= devidas ? "o que saiu cobre esse total" : (devidas - feitas) + " a mais do que saiu") + indicador("Solicitações abertas", abertas, "chegaram no mês") + indicador("Solicitações resolvidas", fechadas, "finalizadas no mês") + "</div>" +
+      cartao("Entregas de " + nomeMes, '<p class="nota">Soma dia a dia. O que saiu antes de o mês começar conta no primeiro dia útil.</p>' + legenda([["total", "Previstas pelo prazo"], ["plano", "Entregues"]]) + '<div id="g-mes"></div>' +
+        emTabela(["Dia", "Previstas", "Entregues"], acumulado.map(function (a) { return [dia(a.d), a.p, a.e === null ? "" : a.e]; }))) +
+      '<div class="duas">' + cartao("Entregas por squad", legenda([["plano", "Entregues"], ["falta", "Falta no mês"]]) + G.barras(squads.filter(function (q) { return total(2, q); }).map(function (q) {
+        var t = total(2, q), e = total(3, q, true);
+        return { nome: q, href: "#/squad/" + slug(q) + "/entregas", partes: [{ c: "plano", v: e }, { c: "falta", v: t - e }], texto: e + " de " + t };
+      }))) + cartao("Solicitações por squad", tabela(["Squad", "Abertas", "Resolvidas", "Saldo"], squads.map(function (q) {
+        var a = total(4, q, true), f = total(5, q, true);
+        return [q, a, f, (a > f ? "+" : "") + (a - f)];
+      }))) + "</div>",
+    depois: function () {
+      G.linhas($("g-mes"), acumulado.map(function (a) { return dia(a.d); }), [{ c: "total", v: acumulado.map(function (a) { return a.p; }) }, { c: "plano", v: acumulado.map(function (a) { return a.e; }) }],
+        acumulado.map(function (a) { return dia(a.d) + "\nPrevistas: " + a.p + (a.e === null ? "" : "\nEntregues: " + a.e); }), { largura: innerWidth < 700 ? 420 : 1100, rotulo: "Entregas previstas e feitas, somadas por dia" });
     } };
   }
   function dashAtencao() {
@@ -351,7 +428,13 @@
       indicador("Resolvidas em até 30 horas úteis", pct(res(s, "cumpriu"), fechadas), res(s, "cumpriu") + " de " + plural(fechadas, "solicitação", "solicitações")) +
       indicador("Ainda no prazo", andamento, "solicitações abertas") + "</div>" +
       cartao("Quando a fila aperta", '<p class="nota">Parte dos atendimentos que esperou mais de 15 minutos úteis, ou desistiu, pela hora de chegada. Horas com poucos atendimentos variam muito; a contagem está na tabela.</p><div id="g-fila"></div>' +
-        emTabela(["Chegada", "Atendimentos", "Acima da meta", "%"], horas.map(function (x) { return [x.h + "h", x.n, x.fora, pct(x.fora, x.n)]; }))),
+        emTabela(["Chegada", "Atendimentos", "Acima da meta", "%"], horas.map(function (x) { return [x.h + "h", x.n, x.fora, pct(x.fora, x.n)]; }))) +
+      '<div class="duas">' + [["Atendimento em até 15 minutos úteis", a], ["Solicitação em até 30 horas úteis", s]].map(function (x) {
+        return cartao(x[0], legenda([["plano", "Na meta"], ["falta", "Fora da meta"]]) + G.barras(squads.map(function (q) {
+          var l = x[1].filter(function (i) { return i.squad === q && i.resultado !== "em andamento"; }), ok = res(l, "cumpriu");
+          return { nome: q, partes: [{ c: "plano", v: l.length ? 100 * ok / l.length : 0 }, { c: "falta", v: l.length ? 100 - 100 * ok / l.length : 0 }], texto: pct(ok, l.length) };
+        })));
+      }).join("") + "</div>",
     depois: function () {
       G.colunas($("g-fila"), horas.map(function (x) {
         return { nome: x.h + "h", partes: [{ c: "plano", v: 100 * x.fora / x.n }], valor: x === pior ? pct(x.fora, x.n) : "",
@@ -370,7 +453,7 @@
     var regra = function (t, d) { return "<div><dt>" + t + "</dt><dd>" + d + "</dd></div>"; };
     return { html: cabeca("Como foi feito", "Do gerador de dados até esta página.") + '<div class="duas">' +
       cartao("O caminho do dado", '<ol class="caminho"><li><b>Gerador</b> cria 40 empresas, 12 pessoas e oito semanas de trabalho, sempre iguais, a partir de uma semente fixa.</li>' +
-        "<li><b>APIs simuladas</b> respondem como as documentações do Acessórias e da Huggy descrevem. Uma terceira, inventada, guarda os comitês e a leitura das conversas.</li>" +
+        "<li><b>APIs simuladas</b> respondem como as documentações do Acessórias e da Huggy descrevem. Uma terceira, inventada, guarda comitês, atas, processos e comentários.</li>" +
         "<li><b>Bronze</b> guarda cada resposta como veio, em 71 cargas.</li><li><b>Silver</b> registra cada mudança de estado, com a hora em que foi vista.</li>" +
         "<li><b>Gold</b> remonta o quadro em cada momento da semana e compara o corte com o fechamento.</li></ol><p class=\"nota\">O código está no GitHub, com o link no fim do menu.</p>") + "<div>" +
       cartao("As regras", '<dl class="regras">' + regra("Corte", "9h do primeiro dia útil. Com feriado na segunda, passa para a terça.") + regra("Fechamento", "16h do último dia útil.") +
@@ -387,35 +470,44 @@
     var base = semana().itens.filter(function (i) { return i.id === id; })[0];
     var i = base ? noMomento(base) : acoesDe().filter(function (a) { return a.id === id; })[0];
     if (!i) return;
-    var linha = function (n, v) { return "<div><dt>" + n + "</dt><dd>" + v + "</dd></div>"; }, d = $("detalhe");
-    d.innerHTML = '<div class="gaveta"><button type="button" class="icone" id="fechar" aria-label="Fechar">×</button><p class="linha"><span class="tipo t-' + i.tipo + '">' + TIPO[i.tipo] + "</span><small>" + i.id + '</small></p><h2 id="detalhe-titulo">' + esc(i.titulo) + "</h2>" +
+    var linha = function (n, v) { return "<div><dt>" + n + "</dt><dd>" + v + "</dd></div>"; }, c = conversa(i.id);
+    gaveta('<p class="linha"><span class="tipo t-' + i.tipo + '">' + TIPO[i.tipo] + "</span><small>" + i.id + '</small></p><h2 id="detalhe-titulo">' + esc(i.titulo) + "</h2>" +
       '<p class="linha">' + selo(i.letra) + atraso(i) + "</p><dl class=\"regras\">" + linha(i.comite ? "Comitê" : "Empresa", esc(i.comite ? comitePor(i.comite).nome : i.empresa)) + linha("Squad", esc(i.squad)) +
-      linha("Responsável", pessoa(i.dono)) + linha("Prazo", dia(i.prazo)) +
+      linha("Responsável", pessoa(i.dono)) + linha("Prazo", dia(i.prazo)) + (i.prioridade ? linha("Prioridade", prioridade(i.prioridade)) : "") +
       (base ? linha("Origem", i.depois ? "Entrou depois, visto em " + dia(base.entrou_em) + " às " + hora(base.entrou_em) : "Planejado no corte" + (base.veio_da_anterior ? ", veio da semana anterior" : "")) + linha("No fechamento", esc(base.situacao)) : "") + "</dl>" +
       (base ? "<h3>Durante a semana</h3><ol class=\"trilha\">" + semana().momentos.map(function (m, n) {
         var l = base.andamento[n];
         return '<li class="' + (n === estado.m ? "atual" : "") + '"><span>' + diaSemana(m) + " " + hora(m) + "</span>" + (l === "-" ? "<small>ainda não estava aqui</small>" : selo(l)) + "</li>";
-      }).join("") + "</ol>" : "") + "</div>";
-    d.showModal();
+      }).join("") + "</ol>" : "") + "<h3>Conversa do time</h3>" + (c.length ? '<ol class="conversa">' + c.map(function (f) {
+        return "<li>" + pessoa(f[0]) + "<small>" + dia(f[2]) + " às " + f[2].slice(11, 16) + "</small><p>" + esc(f[1]) + "</p></li>";
+      }).join("") + "</ol>" : '<p class="vazio">Ninguém comentou até este momento.</p>'));
+  }
+  function gaveta(html) {
+    var d = $("detalhe");
+    d.innerHTML = '<div class="gaveta"><button type="button" class="icone" id="fechar" aria-label="Fechar">×</button>' + html + "</div>";
+    if (!d.open) d.showModal();
+    d.scrollTop = 0;
     $("fechar").addEventListener("click", function () { d.close(); });
   }
 
   // ---------- Menu, relógio e rotas ----------
   function menu(rota) {
-    var ponto = function (href, nome, n, cor) {
+    var ponto = function (href, nome, n, cor, oque) {
+      oque = oque || "atrasados";
       var ativo = rota.split("/").slice(0, href.split("/")[0] === "squad" || href.split("/")[0] === "comite" ? 2 : 1).join("/");
       var alvo = href.split("/").slice(0, ativo.split("/").length).join("/");
       return '<li><a href="#/' + href + '"' + (ativo === alvo ? ' aria-current="page"' : "") + ">" + (cor !== undefined ? '<i class="ponto p' + cor + '" aria-hidden="true"></i>' : "") + nome +
-        (n ? '<b title="atrasados" aria-label="' + n + ' atrasados">' + n + "</b>" : "") + "</a></li>";
+        (n ? '<b title="' + oque + '" aria-label="' + n + " " + oque + '">' + n + "</b>" : "") + "</a></li>";
     };
     var lista = itens(), secao = function (t, c) { return "<h2>" + t + "</h2><ul>" + c + "</ul>"; };
-    $("navegacao").innerHTML = secao("Geral", ponto("inicio", "Visão geral") + ponto("dashboards/geral", "Dashboards") + ponto("meu", "Meu kick-off") + ponto("como", "Como foi feito")) +
+    $("navegacao").innerHTML = secao("Geral", ponto("inicio", "Visão geral") + ponto("dashboards/geral", "Dashboards") + ponto("meu", "Meu kick-off") + ponto("planejamento", "Planejamento") + ponto("atas", "Central de Atas") +
+        ponto("processos/painel", "Gestão de Processos", P.parados(), undefined, "parados") + ponto("wiki", "Wiki")) +
       secao("Squads", squads.map(function (s, n) { return ponto("squad/" + slug(s) + "/semana", s, conta(lista, function (i) { return i.squad === s && i.atraso; }), n); }).join("")) +
-      secao("Comitês", dados.comites.map(function (c) { return ponto("comite/" + c.id + "/painel", c.nome, conta(acoesDe(c.id), function (a) { return a.atraso; })); }).join(""));
-    $("relogio").textContent = quando(rota.indexOf("dashboards") === 0 ? semana().fechamento : null);
+      secao("Comitês", dados.comites.map(function (c) { return ponto("comite/" + c.id + "/painel", c.nome, conta(acoesDe(c.id), function (a) { return a.atraso; })); }).join("")) + secao("Sobre", ponto("como", "Como foi feito"));
+    $("relogio").textContent = quando(/^(dashboards|planejamento)/.test(rota) ? semana().fechamento : null);
   }
   function relogio(rota) {
-    var mostra = rota !== "como" && rota !== "dashboards/fila", dash = rota.indexOf("dashboards") === 0;
+    var mostra = !/^(como|wiki|dashboards\/fila)/.test(rota), dash = /^(dashboards|planejamento)/.test(rota);
     $("tempo").hidden = !mostra;
     $("f-semana").value = estado.semana;
     $("momentos").hidden = dash;
@@ -435,14 +527,17 @@
     var valida = function (lista, padrao) { return lista.indexOf(aba) < 0 ? padrao : aba; };
     if (p[0] === "squad" && squads.some(function (s) { return slug(s) === p[1]; })) return "squad/" + p[1] + "/" + valida(["painel", "semana", "solicitacoes", "entregas"], "painel");
     if (p[0] === "comite" && comitePor(p[1])) return "comite/" + p[1] + "/" + valida(["painel", "tarefas", "membros"], "painel");
-    if (p[0] === "dashboards") return "dashboards/" + (["geral", "atencao", "fila", "relatorio"].indexOf(p[1]) < 0 ? "geral" : p[1]);
-    return ["meu", "como"].indexOf(p[0]) < 0 ? "inicio" : p[0];
+    if (p[0] === "dashboards") return "dashboards/" + (["geral", "comparar", "mes", "atencao", "fila", "relatorio"].indexOf(p[1]) < 0 ? "geral" : p[1]);
+    if (p[0] === "processos") return "processos/" + (["painel", "quadro", "encerrados"].indexOf(p[1]) < 0 ? "painel" : p[1]);
+    if (p[0] === "atas" || p[0] === "wiki") return p[0] + (p[1] ? "/" + p[1] : "");
+    return ["meu", "como", "planejamento"].indexOf(p[0]) < 0 ? "inicio" : p[0];
   }
   function desenhar() {
     var rota = rotaAtual(), p = rota.split("/"), pagina;
     if (p[0] === "squad") pagina = paginaSquad(squads.filter(function (s) { return slug(s) === p[1]; })[0], p[2]);
     else if (p[0] === "comite") pagina = paginaComite(comitePor(p[1]), p[2]);
     else if (p[0] === "dashboards") pagina = dashboards(p[1]);
+    else if (P[p[0]]) pagina = P[p[0]](p[1]);
     else pagina = { inicio: inicio, meu: meu, como: como }[p[0]]();
     G.esconder();
     menu(rota);
@@ -467,7 +562,7 @@
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && $("hub").classList.contains("aberto")) alternarMenu(false); });
   $("detalhe").addEventListener("click", function (e) { if (e.target === this) this.close(); });
-  $("conteudo").addEventListener("click", function (e) { var b = e.target.closest("[data-id]"); if (b) abrirDetalhe(b.dataset.id); });
+  $("conteudo").addEventListener("click", function (e) { var b = e.target.closest("[data-id]"); if (b) abrirDetalhe(b.dataset.id); b = e.target.closest("[data-processo]"); if (b) P.abrirProcesso(b.dataset.processo); });
   $("f-semana").addEventListener("change", function () { mudarSemana(+this.value); });
   $("momentos").addEventListener("click", function (e) {
     var b = e.target.closest("[data-m]");
@@ -483,11 +578,15 @@
   }).then(function (d) {
     dados = d;
     squads = d.semanas[0].squads.map(function (s) { return s.squad; });
-    d.semanas.forEach(function (s) { s.itens.forEach(function (i) { if (i.responsavel && pessoas.indexOf(i.responsavel) < 0) pessoas.push(i.responsavel); }); });
+    d.semanas.forEach(function (s) { s.itens.forEach(function (i) { if (i.responsavel && pessoas.indexOf(i.responsavel) < 0) { pessoas.push(i.responsavel); donoDo[i.responsavel] = i.squad; } }); });
     estado.pessoa = pessoas.sort()[0];
     estado.semana = d.semanas.length - 1;
     estado.m = Math.min(3, semana().momentos.length - 1); // quarta-feira: a semana no meio do caminho
     $("f-semana").innerHTML = d.semanas.map(function (s, n) { return '<option value="' + n + '">' + esc(s.rotulo) + "</option>"; }).join("");
+    P = window.Paginas({ estado: estado, dados: function () { return dados; }, semana: semana, momento: momento, squads: function () { return squads; }, desenhar: desenhar, gaveta: gaveta,
+      timeDe: function (s) { return pessoas.filter(function (p) { return donoDo[p] === s; }); }, comitePor: comitePor, acoesDe: acoesDe, porAtraso: porAtraso,
+      dia: dia, mes: mes, diaSemana: diaSemana, somarDias: somarDias, somarMinutos: somarMinutos, quando: quando, plural: plural, conta: conta, slug: slug, TIPO: TIPO,
+      cabeca: cabeca, abas: abas, cartao: cartao, indicador: indicador, legenda: legenda, linhas: linhas, pessoa: pessoa, selo: selo, prioridade: prioridade });
     desenhar();
     addEventListener("hashchange", function () {
       if (location.hash === "#conteudo") return;

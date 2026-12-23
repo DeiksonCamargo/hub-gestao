@@ -34,7 +34,7 @@ unit_tests:
         rows: |
           select item_id, tipo, 'x'::text as titulo, 1 as empresa_id, 'Fiscal'::text as squad, responsavel,
                  prazo::date as prazo, concluido, aguardando as aguardando_cliente,
-                 null::text as comite,
+                 null::text as comite, null::text as prioridade,
                  visto_em::timestamp as visto_em, valido_ate::timestamp as valido_ate
           from (values
             -- planejado e concluído na semana
@@ -148,6 +148,82 @@ unit_tests:
       rows:
         - {item_id: S-1, dias_parada: 4, esquecida: false}
         - {item_id: S-2, dias_parada: 6, esquecida: true}
+
+  - name: proxima_semana_usa_o_que_se_sabia_no_fechamento
+    model: gld_proxima_semana
+    given:
+      - input: ref('gld_semanas')
+        rows:
+          - {semana: 2026-10-05, fim: 2026-10-09, fechamento: "2026-10-09 16:00:00"}
+      - input: ref('slv_empresas')
+        rows: []
+      - input: ref('slv_itens_versoes')
+        rows:
+          - {item_id: atrasado, tipo: entrega, prazo: 2026-10-01, concluido: false, visto_em: "2026-10-01 18:00:00", valido_ate: null}
+          - {item_id: na_sexta, tipo: entrega, prazo: 2026-10-16, concluido: false, visto_em: "2026-10-01 18:00:00", valido_ate: null}
+          - {item_id: longe, tipo: entrega, prazo: 2026-10-19, concluido: false, visto_em: "2026-10-01 18:00:00", valido_ate: null}
+          - {item_id: sem_prazo, tipo: solicitacao, prazo: null, concluido: false, visto_em: "2026-10-01 18:00:00", valido_ate: "2026-10-09 18:00:00"}
+          - {item_id: pronto, tipo: entrega, prazo: 2026-10-12, concluido: true, visto_em: "2026-10-01 18:00:00", valido_ate: null}
+          - {item_id: visto_depois, tipo: entrega, prazo: 2026-10-12, concluido: false, visto_em: "2026-10-09 18:00:00", valido_ate: null}
+    expect:
+      rows:
+        - {item_id: atrasado}
+        - {item_id: na_sexta}
+        - {item_id: sem_prazo}
+
+  - name: processo_mostra_a_etapa_de_cada_momento
+    model: gld_processos_momentos
+    given:
+      - input: ref('feriados')
+        rows:
+          - {data: 2026-10-12}
+      - input: ref('gld_momentos')
+        rows:
+          - {semana: 2026-10-12, ordem: 1, momento: "2026-10-13 09:00:00"}
+          - {semana: 2026-10-12, ordem: 2, momento: "2026-10-16 18:00:00"}
+      - input: ref('slv_processos_versoes')
+        rows:
+          # de sexta 9h a terça 9h, com feriado na segunda: 1 dia útil parado
+          - {processo_id: 1, passo: 2, concluido_em: null, atualizado_em: "2026-10-09 09:00:00", visto_em: "2026-10-09 18:00:00", valido_ate: "2026-10-16 18:00:00"}
+          - {processo_id: 1, passo: 2, concluido_em: "2026-10-16 17:00:00", atualizado_em: "2026-10-16 17:00:00", visto_em: "2026-10-16 18:00:00", valido_ate: null}
+    expect:
+      rows:
+        - {processo_id: 1, ordem: 1, passo: 2, concluido: false, dias_parado: 1}
+        - {processo_id: 1, ordem: 2, passo: 2, concluido: true, dias_parado: 0}
+
+  - name: dias_somam_no_mes_do_prazo
+    description: Adiantado conta no começo do mês do prazo; fim de semana conta no dia útil seguinte.
+    model: gld_dias
+    overrides:
+      vars: {primeira_semana: "2026-10-05", ultima_semana: "2026-10-05"}
+    given:
+      - input: ref('feriados')
+        rows: []
+      - input: ref('squads')
+        rows:
+          - {squad: Fiscal}
+      - input: ref('slv_departamentos')
+        rows:
+          - {fonte: acessorias, departamento_id: 1, squad: Fiscal}
+      - input: ref('slv_entregas_versoes')
+        rows:
+          - {departamento_id: 1, prazo: 2026-10-06, entregue_em: 2026-09-28, valido_ate: null}
+          - {departamento_id: 1, prazo: 2026-10-06, entregue_em: 2026-11-03, valido_ate: null}
+          - {departamento_id: 1, prazo: 2026-10-06, entregue_em: null, valido_ate: null}
+          - {departamento_id: 1, prazo: 2026-10-06, entregue_em: null, valido_ate: "2026-10-01 18:00:00"}
+      - input: ref('slv_solicitacoes_versoes')
+        rows:
+          - {departamento_id: 1, aberta_em: "2026-10-03 10:00:00", finalizada_em: "2026-10-06 11:00:00", valido_ate: null}
+    expect:
+      format: sql
+      rows: |
+        select d::date as dia, 'Fiscal' as squad,
+               case when d = '2026-10-06' then 3 else 0 end as previstas,
+               case when d = '2026-10-01' then 1 else 0 end as entregues,
+               case when d = '2026-10-05' then 1 else 0 end as abertas,
+               case when d = '2026-10-06' then 1 else 0 end as finalizadas
+        from generate_series('2026-10-01'::timestamp, '2026-10-31', interval '1 day') as d
+        where extract(isodow from d) < 6
 
   - name: sla_conta_so_horario_util
     description: Noite, fim de semana e feriado não contam; quem desistiu na fila não foi atendido.

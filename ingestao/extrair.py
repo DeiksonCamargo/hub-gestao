@@ -91,7 +91,8 @@ def _huggy(carga, sessao, base):
 
 
 def _interno(carga, sessao, base):
-    for recurso, incremental in (("comites", False), ("acoes", True), ("sentimentos", True)):
+    for recurso, incremental in (("comites", False), ("acoes", True), ("sentimentos", True),
+                                 ("processos", True), ("atas", True), ("comentarios", True)):
         ultima = carga.bronze.ultima_carga("interno", recurso) if incremental else None
         params = {"desde": ultima.isoformat()} if ultima else {}
         if carga.baixar(sessao, "interno", recurso, f"{base}/{recurso}", params, "pagina", 0) is not None:

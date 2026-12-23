@@ -4,6 +4,7 @@ Olha o estado de cada item nos instantes da agenda, que é tudo o que a ingestã
 Termina com erro se um único item divergir.
 """
 import sys
+from collections import Counter
 from datetime import datetime, timedelta
 
 from ingestao.banco import conectar
@@ -74,6 +75,48 @@ def paradas_esperadas(solicitacoes, semana):
             for chave, e in abertas if e and not pronto(e)}
 
 
+def processos_esperados(processos, semana):
+    quadro = {}
+    for p in processos:
+        for momento in momentos_da_semana(semana):
+            e = p.estado(momento)
+            if e:
+                parado = int(minutos_uteis(e["atualizado_em"], momento) // (60 * (cal.FECHA - cal.ABRE)))
+                quadro[p.id, momento] = (e["passo"], bool(e["concluido_em"]), parado)
+    return quadro
+
+
+def proxima_esperada(itens, semana):
+    vistos = ((chave, item.estado(semana.fechamento)) for chave, item in itens.items())
+    return {chave: e["prazo"] for chave, e in vistos
+            if e and not pronto(e) and (e["prazo"] <= semana.fim + timedelta(days=7) if e["prazo"] else True)}
+
+
+def dias_esperados(dados, ultima_carga):
+    """{(dia, fato): quantos}, somando os squads. O que cai em dia sem expediente vai para o próximo dia útil."""
+    comeco, conta = cal.INICIO.replace(day=1), Counter()
+    fim = (cal.FIM.replace(day=1) + timedelta(days=32)).replace(day=1)
+
+    def somar(dia, fato):
+        if dia < comeco:
+            return
+        while not cal.dia_util(dia):
+            dia += timedelta(days=1)
+        if dia < fim:
+            conta[dia, fato] += 1
+
+    for e in filter(None, (i.estado(ultima_carga) for i in dados.entregas)):
+        somar(e["prazo"], "previstas")
+        saiu, mes = e.get("entregue_em"), e["prazo"].replace(day=1)
+        if saiu and max(saiu, mes).replace(day=1) == mes:
+            somar(max(saiu, mes), "entregues")
+    for s in filter(None, (i.estado(ultima_carga) for i in dados.solicitacoes)):
+        somar(s["aberta_em"].date(), "abertas")
+        if s["finalizada_em"]:
+            somar(s["finalizada_em"].date(), "finalizadas")
+    return dict(conta)
+
+
 def sla_esperado(dados, ultima_carga, ate):
     saida = {}
     for prefixo, grupo, inicio, fim in (("S", dados.solicitacoes, "aberta_em", "finalizada_em"),
@@ -111,6 +154,15 @@ def main():
             comparar(f"{s.inicio} parada", dict(conexao.execute(
                 "select item_id, dias_parada from gold.gld_paradas where semana = %s", (s.inicio,))),
                 paradas_esperadas(dados.solicitacoes, s))
+            comparar(f"{s.inicio} processo", {(p, m): (passo, fim, dias) for p, m, passo, fim, dias in conexao.execute(
+                "select processo_id, momento, passo, concluido, dias_parado from gold.gld_processos_momentos where semana = %s",
+                (s.inicio,))}, processos_esperados(dados.processos, s))
+            comparar(f"{s.inicio} próxima", dict(conexao.execute(
+                "select item_id, prazo from gold.gld_proxima_semana where semana = %s", (s.inicio,))), proxima_esperada(itens, s))
+        dias = {(l[0], fato): n for l in conexao.execute(
+            "select dia, sum(previstas), sum(entregues), sum(abertas), sum(finalizadas) from gold.gld_dias group by dia")
+            for fato, n in zip(("previstas", "entregues", "abertas", "finalizadas"), l[1:]) if n}
+        comparar("dia", dias, dias_esperados(dados, cal.agenda()[-1]))
         gold = dict(conexao.execute("select item_id, minutos from gold.gld_sla"))
     certo = sla_esperado(dados, cal.agenda()[-1], cal.semanas()[-1].fechamento)
     conferidos += len(certo)

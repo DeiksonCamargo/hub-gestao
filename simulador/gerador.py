@@ -64,6 +64,9 @@ class Dados:
     comites: list
     acoes: list
     sentimentos: list
+    processos: list
+    atas: list
+    comentarios: list
 
 
 def _digito(numeros):
@@ -302,6 +305,88 @@ def _sentimentos(rng, atendimentos):
     return itens
 
 
+def _processos(rng, catalogo, empresas):
+    """Cada processo anda etapa por etapa. Quem depende do cliente ou de um órgão demora mais."""
+    itens, dias = [], {"Escritório": 1.2, "Cliente": 3, "Órgão": 4}
+    for n in range(1, 37):
+        tipo, empresa = rng.choices(catalogo["processos"], [40, 32, 14, 14])[0], rng.choice(empresas)
+        depto = rng.choice([1, 2, 5])
+        inicio = _hora_util(rng, cal.somar_dias_uteis(date(2026, 9, 4), rng.randint(1, 54)))
+        eventos = [(inicio, {
+            "tipo": tipo["nome"], "empresa": empresa["id"], "responsavel": empresa["responsaveis"][depto], "departamento": depto,
+            "passos": [{"nome": nome, "espera": espera} for nome, espera in tipo["passos"]], "passo": 1,
+            "iniciado_em": inicio, "concluido_em": None})]
+        agora = inicio
+        for numero, (_, espera) in enumerate(tipo["passos"], 2):
+            horas = 10 * dias[espera] * rng.lognormvariate(0, .7) * (4 if rng.random() < .08 else 1)
+            agora = cal.somar_horas_uteis(agora, horas).replace(microsecond=0)
+            acabou = numero > len(tipo["passos"])
+            eventos.append((agora, {"concluido_em": agora} if acabou else {"passo": numero}))
+        itens.append(Item(700 + n, eventos))
+    return itens
+
+
+def _atas(rng, catalogo):
+    """Kick-off de cada squad na segunda e comitês a cada duas semanas. Marcadas uma semana antes."""
+    reunioes, squads = [], {1: "Fiscal", 2: "Contábil", 3: "Pessoal", 4: "Financeiro", 5: "Atendimento"}
+    # a semana seguinte ao fim do período já está marcada, mas ninguém se reuniu ainda
+    for s in [*cal.semanas(), cal.semana(cal.FIM + timedelta(days=3))]:
+        for ordem, (depto, squad) in enumerate(squads.items()):
+            reunioes.append((s.corte + timedelta(minutes=30 * ordem), "squad", squad, f"Kick-off do squad {squad}",
+                             EQUIPES[depto], catalogo["reunioes"]["squads"]))
+    for ordem, comite in enumerate(catalogo["comites"]):
+        dia = cal.INICIO - timedelta(days=13 - ordem % 2)
+        while dia <= cal.FIM + timedelta(days=7):
+            util = dia if cal.dia_util(dia) else cal.somar_dias_uteis(dia, 1)
+            reunioes.append((datetime.combine(util, time(14 + ordem // 2)), "comite", comite["id"],
+                             f"Reunião do comitê de {comite['nome']}", comite["membros"], catalogo["reunioes"]["comites"][comite["id"]]))
+            dia += timedelta(days=14)
+    itens = []
+    for n, (inicio, tipo, grupo, titulo, gente, pautas) in enumerate(sorted(reunioes), 1):
+        presentes = [p for p in gente if rng.random() < .9]
+        presentes = presentes if len(presentes) > 1 else gente
+        fim = inicio + timedelta(minutes=rng.choice([20, 25, 30] if tipo == "squad" else [40, 50, 60]))
+        itens.append(Item(n, [
+            (inicio - timedelta(days=7), {"tipo": tipo, "grupo": grupo, "titulo": titulo, "inicio": inicio, "situacao": "agendada",
+                                          "participantes": gente, "duracao_min": None, "pautas": []}),
+            (fim, {"situacao": "realizada", "participantes": presentes, "duracao_min": int((fim - inicio).seconds / 60),
+                   "pautas": [{"titulo": t, "decisao": d, "responsavel": rng.choice(presentes)} for t, d in rng.sample(pautas, 3)]})]))
+    return itens
+
+
+def _comentarios(rng, textos, entregas, solicitacoes, acoes):
+    """Conversa do time em parte dos itens, sempre depois de algo ter acontecido com eles."""
+    colegas = {n: [c for c in equipe if c != n] for equipe in EQUIPES.values() for n in equipe}
+    saida = []
+
+    def momento_de(mudanca):
+        if mudanca.get("status") == "Cliente":
+            return "espera"
+        if any(mudanca.get(c) for c in ("entregue_em", "finalizada_em", "concluida_em")):
+            return "fim"
+        return "prazo" if set(mudanca) == {"prazo"} else "inicio"
+
+    for letra, grupo, chance in (("E", entregas, .12), ("S", solicitacoes, .5), ("C", acoes, .7)):
+        for item in grupo:
+            if rng.random() > chance:
+                continue
+            dono, esperando = item.eventos[0][1].get("responsavel"), False
+            for hora, mudanca in item.eventos[1:]:
+                dono, qual = mudanca.get("responsavel") or dono, momento_de(mudanca)
+                if qual == "inicio" and esperando:
+                    qual = "volta"
+                esperando = qual == "espera"
+                if not dono or rng.random() < .25:
+                    continue
+                em = hora + timedelta(minutes=rng.randint(1, 12))
+                saida.append((em, f"{letra}-{item.id}", dono, rng.choice(textos[qual])))
+                if qual != "fim" and rng.random() < .3:
+                    saida.append((em + timedelta(minutes=rng.randint(5, 40)), f"{letra}-{item.id}", rng.choice(colegas[dono]),
+                                  rng.choice(textos["colega"])))
+    return [Item(n, [(em, {"item": item, "autor": autor, "texto": texto, "em": em})])
+            for n, (em, item, autor, texto) in enumerate(sorted(saida), 1)]
+
+
 def gerar(semente=SEMENTE):
     rng = random.Random(semente)
     extra = random.Random(f"{semente}-hub")  # separado, para não mexer no que já era sorteado
@@ -309,5 +394,9 @@ def gerar(semente=SEMENTE):
     empresas, pessoas = _empresas(rng), _pessoas()
     entregas, solicitacoes = _entregas(rng, catalogo, empresas), _solicitacoes(rng, catalogo, empresas)
     atendimentos, comites = _atendimentos(rng, empresas, pessoas), catalogo["comites"]
-    return Dados(empresas, pessoas, entregas, solicitacoes + _esquecidas(extra, catalogo, empresas), atendimentos,
-                 comites, _acoes(extra, comites), _sentimentos(extra, atendimentos))
+    solicitacoes += _esquecidas(extra, catalogo, empresas)
+    acoes, sentimentos = _acoes(extra, comites), _sentimentos(extra, atendimentos)
+    equipe = random.Random(f"{semente}-equipe")
+    return Dados(empresas, pessoas, entregas, solicitacoes, atendimentos, comites, acoes, sentimentos,
+                 _processos(equipe, catalogo, empresas), _atas(equipe, catalogo),
+                 _comentarios(equipe, catalogo["comentarios"], entregas, solicitacoes, acoes))

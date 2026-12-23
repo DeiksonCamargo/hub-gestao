@@ -36,7 +36,8 @@ class Gerador(unittest.TestCase):
 
     def test_eventos_em_ordem_e_ids_unicos(self):
         for grupo in (self.dados.entregas, self.dados.solicitacoes, self.dados.atendimentos,
-                      self.dados.acoes, self.dados.sentimentos):
+                      self.dados.acoes, self.dados.sentimentos, self.dados.processos, self.dados.atas,
+                      self.dados.comentarios):
             self.assertEqual(len({i.id for i in grupo}), len(grupo))
             for item in grupo:
                 horas = [h for h, _ in item.eventos]
@@ -67,6 +68,27 @@ class Gerador(unittest.TestCase):
 
     def test_toda_conversa_encerrada_tem_uma_leitura(self):
         self.assertEqual([s.id for s in self.dados.sentimentos], [a.id for a in self.dados.atendimentos])
+
+    def test_processo_anda_uma_etapa_por_vez_ate_concluir(self):
+        for p in self.dados.processos:
+            etapas = [m["passo"] for _, m in p.eventos if "passo" in m]
+            self.assertEqual(etapas, list(range(1, len(p.eventos[0][1]["passos"]) + 1)))
+            self.assertIsNotNone(p.estado(datetime(2028, 1, 1))["concluido_em"])
+
+    def test_ata_so_tem_pauta_depois_da_reuniao_e_dono_presente(self):
+        for a in self.dados.atas:
+            antes, depois = a.estado(a.eventos[0][0]), a.estado(a.eventos[1][0])
+            self.assertEqual((antes["situacao"], antes["pautas"]), ("agendada", []))
+            self.assertTrue(cal.dia_util(depois["inicio"].date()))
+            self.assertLessEqual({p["responsavel"] for p in depois["pautas"]}, set(depois["participantes"]))
+
+    def test_comentario_e_de_um_item_que_ja_existia(self):
+        itens = {f"{letra}-{i.id}": i for letra, g in (("E", self.dados.entregas), ("S", self.dados.solicitacoes),
+                                                       ("C", self.dados.acoes)) for i in g}
+        self.assertGreater(len(self.dados.comentarios), 300)
+        for c in self.dados.comentarios:
+            em, dado = c.eventos[0]
+            self.assertIsNotNone(itens[dado["item"]].estado(em))
 
     def test_volume_de_cada_fonte(self):
         self.assertGreater(len(self.dados.entregas), 500)
