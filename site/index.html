@@ -4,128 +4,48 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Planejado x realizado | Deikson Camargo</title>
-<meta name="description" content="Do que foi combinado na segunda, quanto saiu até sexta? Oito semanas de um escritório contábil fictício.">
+<meta name="description" content="Hub de planejamento semanal de um escritório contábil fictício: o quadro de cada squad, os comitês e o que saiu até sexta.">
 <meta property="og:title" content="Planejado x realizado | Deikson Camargo">
-<meta property="og:description" content="Do que foi combinado na segunda, quanto saiu até sexta? Oito semanas de um escritório contábil fictício.">
+<meta property="og:description" content="Hub de planejamento semanal de um escritório contábil fictício: o quadro de cada squad, os comitês e o que saiu até sexta.">
 <link rel="icon" type="image/png" href="/img/icone.png">
-<link rel="stylesheet" href="/css/site.css">
 <link rel="stylesheet" href="estilo.css">
 <script src="/js/tema.js"></script>
 </head>
 <body>
-<nav id="nav">
-  <div class="wrap nav-in">
-    <a class="logo" href="/index.html#topo"><i></i>Deikson Camargo</a>
-    <div class="nav-links">
-      <a href="/index.html#projetos">Projetos</a>
-      <a href="/index.html#trabalho">Trabalho</a>
-      <a href="/index.html#trajetoria">Trajetória</a>
-      <a href="/index.html#contato">Contato</a>
-      <button class="tema-btn" type="button">◐</button>
-      <a class="nav-cta" href="https://www.linkedin.com/in/deikson-camargo/" target="_blank" rel="noopener">LinkedIn</a>
+<a class="pular" href="#conteudo">Ir para o conteúdo</a>
+<div class="hub" id="hub">
+  <aside class="menu" id="menu" aria-label="Menu do hub">
+    <div class="marca-hub">
+      <span class="simbolo" aria-hidden="true"><i></i><i></i><i></i></span>
+      <div><b>Hub da semana</b><small>Escritório Exemplo</small></div>
+      <button type="button" class="icone fechar-menu" id="fechar-menu" aria-label="Fechar o menu">×</button>
     </div>
+    <nav id="navegacao" aria-label="Páginas"></nav>
+    <div class="rodape-menu">
+      <p><small>Dados vistos em</small><b id="relogio"></b></p>
+      <a href="/projetos/planejado-x-realizado.html">← Voltar ao portfólio</a><br>
+      <a href="https://github.com/DeiksonCamargo/planejado-x-realizado" target="_blank" rel="noopener">Código no GitHub ↗</a>
+    </div>
+  </aside>
+  <div class="veu" id="veu"></div>
+
+  <div class="corpo">
+    <header class="topo">
+      <button type="button" class="icone" id="abrir-menu" aria-label="Mostrar ou esconder o menu" aria-controls="menu" aria-expanded="true">☰</button>
+      <div class="tempo" id="tempo" hidden>
+        <label>Semana <select id="f-semana"></select></label>
+        <div class="momentos" id="momentos" role="group" aria-label="Momento da semana"></div>
+      </div>
+      <button type="button" class="icone" id="trocar-tema" aria-label="Trocar entre tema claro e escuro">◐</button>
+    </header>
+    <p class="ficticio"><b>Escritório e dados fictícios.</b> Formato baseado na documentação pública do Acessórias e da Huggy, sem vínculo com as empresas. Só leitura.</p>
+    <main id="conteudo" tabindex="-1"><p role="status">Carregando os dados.</p></main>
   </div>
-</nav>
-
-<main class="wrap painel">
-  <header class="abre">
-    <h1>Planejado x realizado</h1>
-    <p>Do que foi combinado na segunda, quanto saiu até sexta? E quanto do trabalho entrou depois?</p>
-    <p class="ficticio"><b>Escritório e dados fictícios.</b> Formato baseado na documentação pública do Acessórias e da Huggy, sem vínculo com as empresas.</p>
-  </header>
-
-  <div class="abas" role="tablist" aria-label="Partes do painel">
-    <button role="tab" id="aba-semana" aria-controls="painel-semana">Semana</button>
-    <button role="tab" id="aba-relatorio" aria-controls="painel-relatorio">Relatório de sexta</button>
-    <button role="tab" id="aba-sla" aria-controls="painel-sla">SLA e fila</button>
-    <button role="tab" id="aba-como" aria-controls="painel-como">Como foi feito</button>
-  </div>
-
-  <div class="filtros" id="filtros" hidden>
-    <label id="filtro-semana">Semana <select id="f-semana"></select></label>
-    <label id="filtro-squad">Squad <select id="f-squad"></select></label>
-    <span class="nota" id="janela"></span>
-  </div>
-
-  <p id="carregando" role="status">Carregando os dados.</p>
-
-  <section id="painel-semana" role="tabpanel" aria-labelledby="aba-semana" tabindex="0" hidden>
-    <div class="placar" id="placar"></div>
-    <div class="barra-lista">
-      <h2 id="titulo-lista">Itens da semana</h2>
-      <div class="opcoes" role="group" aria-label="Mostrar">
-        <button type="button" data-mostrar="todos" aria-pressed="true">Todos</button>
-        <button type="button" data-mostrar="pendentes" aria-pressed="false">Não saíram</button>
-        <button type="button" data-mostrar="depois" aria-pressed="false">Entraram depois</button>
-      </div>
-    </div>
-    <div id="lista"></div>
-  </section>
-
-  <section id="painel-relatorio" role="tabpanel" aria-labelledby="aba-relatorio" tabindex="0" hidden>
-    <div class="duas">
-      <div>
-        <h2>A mensagem de sexta</h2>
-        <p class="nota">Prévia do texto que iria para o chat da liderança. Montado por regra, sem IA. Vale para o escritório todo.</p>
-        <div class="mensagem" id="mensagem"></div>
-      </div>
-      <div>
-        <h2>As oito semanas</h2>
-        <p class="nota">Itens por semana. Toque numa coluna para abrir a semana.</p>
-        <div id="grafico-semanas"></div>
-        <details class="tabela"><summary>Ver em tabela</summary><div id="tabela-semanas"></div></details>
-      </div>
-    </div>
-  </section>
-
-  <section id="painel-sla" role="tabpanel" aria-labelledby="aba-sla" tabindex="0" hidden>
-    <div class="placar" id="placar-sla"></div>
-    <h2>Quando a fila aperta</h2>
-    <p class="nota">Parte dos atendimentos que esperou mais de 15 minutos úteis, ou desistiu, pela hora de chegada. Soma das oito semanas. Horas com poucos atendimentos variam muito; a contagem está na tabela.</p>
-    <div id="grafico-fila"></div>
-    <details class="tabela"><summary>Ver em tabela</summary><div id="tabela-fila"></div></details>
-  </section>
-
-  <section id="painel-como" role="tabpanel" aria-labelledby="aba-como" tabindex="0" hidden>
-    <div class="duas">
-      <div>
-        <h2>O caminho do dado</h2>
-        <ol class="caminho">
-          <li><b>Gerador</b> cria 40 empresas, 12 pessoas e oito semanas de trabalho, sempre iguais, a partir de uma semente fixa.</li>
-          <li><b>API simulada</b> responde como as documentações descrevem: páginas, limite de requisições e erros. Um relógio simulado faz os itens mudarem com o tempo.</li>
-          <li><b>Bronze</b> guarda cada resposta como veio, em 71 cargas.</li>
-          <li><b>Silver</b> registra cada mudança de estado, com a hora em que foi vista.</li>
-          <li><b>Gold</b> reconstrói o que estava aberto no corte e compara com o fechamento.</li>
-        </ol>
-        <a class="btn btn-gh" href="https://github.com/DeiksonCamargo/planejado-x-realizado" target="_blank" rel="noopener">Ver repositório no GitHub <span class="arr">↗</span></a>
-      </div>
-      <div>
-        <h2>As regras</h2>
-        <dl class="regras">
-          <div><dt>Corte</dt><dd>9h do primeiro dia útil. Com feriado na segunda, passa para a terça.</dd></div>
-          <div><dt>Fechamento</dt><dd>16h do último dia útil.</dd></div>
-          <div><dt>Planejado</dt><dd>O que estava aberto no corte com prazo até sexta. Não muda depois, nem se o prazo mudar.</dd></div>
-          <div><dt>Entrou depois</dt><dd>O que apareceu, ou teve o prazo trazido para a semana, entre o corte e o fechamento.</dd></div>
-          <div><dt>Metas</dt><dd>30 horas úteis para solicitação e 15 minutos úteis até o primeiro atendimento. São inventadas.</dd></div>
-        </dl>
-        <h2>O que isto não mostra</h2>
-        <ul class="limites">
-          <li>Os números descrevem o gerador, não um escritório de verdade.</li>
-          <li>Os prazos das obrigações são ilustrativos. Não use como calendário fiscal.</li>
-          <li>Trabalho adiantado, com prazo em semana futura, não entra no percentual.</li>
-          <li>Onde a documentação não define o formato, há suposições, listadas no repositório.</li>
-        </ul>
-      </div>
-    </div>
-  </section>
-</main>
-
+</div>
+<dialog id="detalhe" aria-labelledby="detalhe-titulo"></dialog>
 <div id="dica" role="tooltip" hidden></div>
-<footer class="wrap">
-  <span>Deikson Camargo · Sorocaba, SP</span>
-  <div class="foot-links"><a href="/index.html#projetos">Projetos</a><a href="/index.html#contato">Contato</a></div>
-</footer>
-<script src="/js/site.js"></script>
+<noscript><p class="ficticio">Este painel precisa de JavaScript para mostrar os dados.</p></noscript>
+<script src="graficos.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

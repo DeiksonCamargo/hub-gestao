@@ -10,7 +10,7 @@ class Site(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.html = (SITE / "index.html").read_text(encoding="utf-8")
-        cls.js = (SITE / "app.js").read_text(encoding="utf-8")
+        cls.js = "".join((SITE / f).read_text(encoding="utf-8") for f in ("graficos.js", "app.js"))
         cls.dados = json.loads((SITE / "dados.json").read_text(encoding="utf-8"))
 
     def test_avisa_que_e_ficticio(self):
@@ -37,6 +37,19 @@ class Site(unittest.TestCase):
                     (r["planejado"], r["planejado_concluido"], r["depois"], r["depois_concluido"]),
                     (conta("planejado", False), conta("planejado", True),
                      conta("entrou depois", False), conta("entrou depois", True)), (s["id"], r["squad"]))
+
+    def test_quadro_termina_como_o_fechamento(self):
+        for s in self.dados["semanas"]:
+            self.assertEqual((s["momentos"][0], s["momentos"][-1]), (s["corte"], s["fechamento"]))
+            for i in s["itens"]:
+                self.assertEqual(len(i["andamento"]), len(s["momentos"]), i["id"])
+                self.assertEqual(i["andamento"][-1] == "k", i["concluido"], i["id"])
+                self.assertEqual(i["andamento"][0] != "-", i["origem"] == "planejado", i["id"])
+
+    def test_acoes_apontam_para_comite_e_membro_que_existem(self):
+        membros = {c["id"]: c["membros"] for c in self.dados["comites"]}
+        for a in self.dados["acoes"]:
+            self.assertIn(a["responsavel"], membros[a["comite"]])
 
     def test_nada_privado_nos_dados(self):
         self.assertNotRegex(json.dumps(self.dados), r"@|token|\d{2}\.\d{3}\.\d{3}/")

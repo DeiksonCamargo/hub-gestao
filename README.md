@@ -3,9 +3,9 @@
 Projeto de portfólio que responde, toda sexta: **do que foi combinado na segunda, quanto saiu? E
 quanto do trabalho entrou depois?**
 
-Duas APIs simuladas, carga incremental, histórico de versões e arquitetura medalhão, com Python,
-PostgreSQL e dbt. O resultado aparece numa página estática com o kick-off, o relatório da semana e o
-SLA.
+APIs simuladas, carga incremental, histórico de versões e arquitetura medalhão, com Python, PostgreSQL
+e dbt. O resultado é um hub estático, com menu de squads e comitês, em que o quadro da semana pode ser
+visto em qualquer dia, do corte da segunda ao fechamento da sexta.
 
 > **Escritório e dados fictícios.** O formato segue a documentação pública do
 > [Acessórias](https://api.acessorias.com/documentation) e da
@@ -16,12 +16,12 @@ SLA.
 
 ```mermaid
 flowchart LR
-    ger["gerador<br/>(semente fixa)"] --> api["API simulada<br/>Acessórias e Huggy"]
+    ger["gerador<br/>(semente fixa)"] --> api["APIs simuladas<br/>Acessórias, Huggy<br/>e sistema interno"]
     rel["relógio simulado"] --> api
     api -->|"71 cargas"| bronze["bronze<br/>respostas cruas"]
     bronze -->|dbt| silver["silver<br/>uma linha por<br/>mudança de estado"]
-    silver -->|dbt| gold["gold<br/>kick-off, squads, SLA"]
-    gold --> json["dados.json"] --> pagina["página"]
+    silver -->|dbt| gold["gold<br/>quadro, squads,<br/>paradas, SLA"]
+    gold --> json["dados.json"] --> pagina["hub"]
 ```
 
 | Camada | O que faz |
@@ -38,9 +38,22 @@ flowchart LR
 | Fechamento | 16h do último dia útil |
 | Planejado | aberto no corte, com prazo até sexta, ou solicitação sem prazo. Não muda depois |
 | Entrou depois | apareceu, ou teve o prazo trazido para a semana, entre o corte e o fechamento |
+| Esquecida | solicitação aberta há mais de 5 dias úteis sem atualização |
 | Metas | 30 horas úteis por solicitação; 15 minutos úteis até o primeiro atendimento |
 
 As metas e os horários foram inventados para o projeto e ficam em `vars`, no `dbt_project.yml`.
+
+### O hub
+
+| Página | O que mostra |
+|---|---|
+| Visão geral | a semana no momento escolhido, os squads, os comitês e o que está mais atrasado |
+| Dashboards | planejado e realizado, solicitações esquecidas, SLA e fila, relatório de sexta |
+| Meu kick-off | tudo o que está com uma pessoa, de squad e de comitê |
+| Squad | painel, quadro por dia, por situação ou em lista, solicitações e entregas |
+| Comitê | ações abertas e concluídas, e quem participa |
+
+A página é só leitura. Atas, planejamento, processos e wiki não fazem parte desta versão.
 
 ## O que as APIs exigiram
 
@@ -54,8 +67,9 @@ As metas e os horários foram inventados para o projeto e ficam em `vars`, no `d
 ## Qualidade
 
 - **Testes em Python** do contrato das APIs, do gerador, da ingestão, do relatório e da página.
-- **3 testes unitários no dbt**, com os casos difíceis: feriado na segunda e na sexta, prazo mudado no
-  meio da semana, item aberto e fechado entre duas cargas, minutos úteis atravessando o feriado.
+- **6 testes unitários no dbt**, com os casos difíceis: feriado na segunda e na sexta, prazo mudado no
+  meio da semana, item aberto e fechado entre duas cargas, minutos úteis atravessando o feriado, o
+  quadro em cada momento e a contagem de dias parados.
 - **Testes de dados no dbt**: chaves, valores aceitos, uma versão vigente por item, soma por squad.
 - **Conferência cruzada**: `exportar/conferir.py` recalcula tudo em Python, direto dos eventos do
   gerador, e falha se um item divergir.
@@ -89,7 +103,7 @@ Testes em Python:
 ```
 
 Para ver a página, com o repositório `DeiksonCamargo.github.io` na pasta ao lado, porque o estilo vem
-dele: `python servir.py`.
+dele (fonte e escolha de tema): `python servir.py`.
 
 Para desligar o banco, mantendo os dados: `docker compose stop`.
 
@@ -101,6 +115,7 @@ Para desligar o banco, mantendo os dados: `docker compose stop`.
 | [0002 — Relógio](docs/decisoes/0002-relogio-simulado.md) | A fonte muda com o tempo, como uma de verdade. |
 | [0003 — Versões](docs/decisoes/0003-versoes-na-silver.md) | A silver guarda cada mudança de estado. |
 | [0004 — Corte](docs/decisoes/0004-corte-e-fechamento.md) | O planejado é um retrato e não muda depois. |
+| [0005 — Hub](docs/decisoes/0005-hub-e-fonte-interna.md) | O quadro volta no tempo, e uma fonte interna guarda comitês e sentimentos. |
 
 ## Limitações
 
@@ -109,6 +124,7 @@ Para desligar o banco, mantendo os dados: `docker compose stop`.
 - Mudanças que acontecem e se desfazem entre duas cargas não aparecem.
 - Trabalho adiantado, com prazo em semana futura, não entra no percentual.
 - O que é concluído depois do fechamento não conta em nenhuma semana.
+- O sentimento das conversas é sorteado pelo gerador. Não há modelo de IA.
 - Não há entregas dispensadas nem canceladas na simulação.
 
 ## Estrutura
@@ -122,7 +138,7 @@ Para desligar o banco, mantendo os dados: `docker compose stop`.
 ├── macros/           # versões, minutos úteis, leitura da bronze
 ├── seeds/            # feriados e departamento -> squad
 ├── exportar/         # relatório, JSON da página e conferência cruzada
-├── site/             # página estática
+├── site/             # hub estático
 ├── tests/            # testes em Python e do dbt
 └── docs/decisoes/    # registros de decisões
 ```
