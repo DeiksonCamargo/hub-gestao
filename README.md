@@ -4,7 +4,7 @@ Projeto de portfólio que responde, toda sexta: **do que foi combinado na segund
 quanto do trabalho entrou depois?**
 
 APIs simuladas, carga incremental, histórico de versões e arquitetura medalhão, com Python, PostgreSQL
-e dbt. O resultado é um hub estático, com menu de cinco squads e quatro comitês. Os Dashboards mostram o
+e dbt. O resultado é um hub estático, com menu de seis squads e quatro comitês. Os Dashboards mostram o
 quadro de qualquer semana em qualquer dia, do corte da segunda ao fechamento da sexta.
 
 > **Escritório e dados fictícios.** O formato segue a documentação pública do

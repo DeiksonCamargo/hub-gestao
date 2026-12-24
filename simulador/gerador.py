@@ -24,10 +24,12 @@ DEPARTAMENTOS_CHAT = [
     {"id": 501, "name": "Suporte", "equipe": 5, "peso": 48}, {"id": 502, "name": "Fiscal", "equipe": 1, "peso": 17},
     {"id": 503, "name": "RH e folha", "equipe": 3, "peso": 16}, {"id": 504, "name": "BPO", "equipe": 4, "peso": 11},
     {"id": 505, "name": "Contábil", "equipe": 2, "peso": 8},
+    {"id": 506, "name": "Certidões", "equipe": 6, "peso": 10},
 ]
 TABULACOES = [{"id": 701, "name": "Resolvido"}, {"id": 702, "name": "Virou solicitação"}, {"id": 703, "name": "Sem retorno do cliente"}]
 EQUIPES = {1: ["Alice", "Bruno", "Carla"], 2: ["Davi", "Elisa", "Fábio"], 3: ["Gabi", "Hugo"],
-           4: ["Iara", "João"], 5: ["Karen", "Lucas"]}
+           4: ["Iara", "João"], 5: ["Karen", "Lucas"],
+           6: ["Marina", "Nuno"]}
 SEGMENTOS = ["Padaria", "Oficina", "Clínica", "Mercado", "Escola", "Transportes", "Estúdio", "Farmácia", "Livraria", "Pousada"]
 REGIMES = ["Simples Nacional", "Lucro Presumido", "Lucro Real"]
 SENTIMENTOS = ["positivo", "neutro", "negativo", "crítico"]
@@ -91,10 +93,6 @@ def _hora_util(rng, dia, de=8, ate=18):
     return datetime.combine(dia, time(de)) + timedelta(seconds=rng.randrange((ate - de) * 3600))
 
 
-def _equipe(departamento):
-    return 1 if departamento == 6 else departamento
-
-
 def _empresas(rng):
     lista = []
     for n in range(1, 41):
@@ -123,7 +121,7 @@ def _data_legal(regra, competencia):
 
 def _entrega(rng, id_, empresa, regra, tipo, competencia, criada_em, prazo, atraso):
     depto = regra["departamento"]
-    dono = empresa["responsaveis"][_equipe(depto)]
+    dono = empresa["responsaveis"][depto]
     sem_dono = tipo == "T" and rng.random() < .15
     eventos = [(criada_em, {
         "empresa": empresa["id"], "nome": regra["nome"], "obrigacao": regra["id"], "tipo": tipo,
@@ -192,8 +190,8 @@ def _solicitacoes(rng, catalogo, empresas):
         for _ in range(rng.randint(3, 9) if cal.dia_util(dia) else rng.choice([0, 0, 1])):
             id_ += 1
             empresa = rng.choice(empresas)
-            depto = rng.choices([1, 2, 3, 4, 5, 6], [22, 14, 20, 14, 22, 8])[0]
-            dono = empresa["responsaveis"][_equipe(depto)]
+            depto = rng.choices([1, 2, 3, 4, 5, 6], [21, 13, 18, 13, 20, 15])[0]
+            dono = empresa["responsaveis"][depto]
             externa = rng.random() < .75
             aberta = _hora_util(rng, dia, 7, 20)
             sem_dono = rng.random() < .1
@@ -259,7 +257,7 @@ def _esquecidas(rng, catalogo, empresas):
     for n in range(1, 47):
         dia = cal.dia_util_anterior_ou_igual(cal.INICIO + timedelta(days=rng.randrange(ultimo) - 14))
         empresa, depto = rng.choice(empresas), rng.choices([1, 2, 3, 4, 5, 6], [26, 24, 12, 8, 14, 16])[0]
-        dono, aberta = empresa["responsaveis"][_equipe(depto)], _hora_util(rng, dia)
+        dono, aberta = empresa["responsaveis"][depto], _hora_util(rng, dia)
         prazo = cal.somar_dias_uteis(dia, rng.choice([3, 5, 8])) if rng.random() < .45 else None
         mexeu = cal.somar_horas_uteis(aberta, 1 + rng.random() * 20).replace(microsecond=0)
         eventos = [(aberta, {
@@ -310,7 +308,7 @@ def _processos(rng, catalogo, empresas):
     itens, dias = [], {"Escritório": 1.2, "Cliente": 3, "Órgão": 4}
     for n in range(1, 37):
         tipo, empresa = rng.choices(catalogo["processos"], [40, 32, 14, 14])[0], rng.choice(empresas)
-        depto = rng.choice([1, 2, 5])
+        depto = rng.choice([1, 2, 5, 6])
         inicio = _hora_util(rng, cal.somar_dias_uteis(date(2026, 9, 4), rng.randint(1, 54)))
         eventos = [(inicio, {
             "tipo": tipo["nome"], "empresa": empresa["id"], "responsavel": empresa["responsaveis"][depto], "departamento": depto,
@@ -328,7 +326,7 @@ def _processos(rng, catalogo, empresas):
 
 def _atas(rng, catalogo):
     """Kick-off de cada squad na segunda e comitês a cada duas semanas. Marcadas uma semana antes."""
-    reunioes, squads = [], {n: f"Squad {n}" for n in range(1, 6)}
+    reunioes, squads = [], {n: f"Squad {n}" for n in range(1, 7)}
     # a semana seguinte ao fim do período já está marcada, mas ninguém se reuniu ainda
     for s in [*cal.semanas(), cal.semana(cal.FIM + timedelta(days=3))]:
         for ordem, (depto, squad) in enumerate(squads.items()):

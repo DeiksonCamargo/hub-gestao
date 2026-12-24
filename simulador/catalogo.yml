@@ -15,6 +15,7 @@ obrigacoes:
   - {id: 215, nome: EFD-Contribuições, departamento: 1, dia_util: 10, regimes: [Lucro Real, Lucro Presumido]}
   - {id: 221, nome: Conciliação bancária, departamento: 2, dia: 18}
   - {id: 222, nome: Balancete, departamento: 2, dia: 25}
+  - {id: 231, nome: Certidões negativas do mês, departamento: 6, dia: 22}
   - {id: 241, nome: Fechamento financeiro, departamento: 4, dia_util: 7, so_bpo: true}
 
 # Rotina toda semana, no mesmo dia, para as empresas com BPO financeiro.
@@ -45,14 +46,14 @@ comites:
   - id: qualidade
     nome: Qualidade
     objetivo: Menos retrabalho e entregas certas na primeira vez.
-    membros: [Alice, Davi, Gabi, Karen]
+    membros: [Alice, Davi, Gabi, Karen, Marina]
     acoes: [Revisar o checklist do balancete, Levantar as causas de retificação, Padronizar nomes de arquivos,
             Conferir amostra de guias, Escrever o roteiro de conferência da folha, Medir retrabalho por squad,
             Atualizar o modelo de e-mail de cobrança, Revisar prazos combinados com clientes]
   - id: tecnologia
     nome: Tecnologia
     objetivo: Tirar trabalho repetido da mão das pessoas.
-    membros: [Bruno, Elisa, João, Lucas]
+    membros: [Bruno, Elisa, João, Lucas, Nuno]
     acoes: [Mapear planilhas repetidas, Testar a importação de extratos, Revisar acessos ao portal,
             Automatizar o lembrete de documentos, Documentar a rotina de backup, Avaliar assinatura digital,
             Criar painel de certidões, Treinar o time no novo formulário]

@@ -59,7 +59,7 @@ h3{font-size:.9rem}
 .estrela[aria-pressed=true] .traco-icone{fill:#f0b24a;stroke:#f0b24a}
 @media(hover:none){.estrela{opacity:.7}}
 .ponto{width:9px;height:9px;border-radius:2px;background:var(--cor);flex:none;margin:0 4px}
-.p0{--cor:#3fb6a3}.p1{--cor:#e6a23c}.p2{--cor:#7c93f0}.p3{--cor:#e8776a}.p4{--cor:#94b83a}
+.p0{--cor:#3fb6a3}.p1{--cor:#e6a23c}.p2{--cor:#7c93f0}.p3{--cor:#e8776a}.p4{--cor:#94b83a}.p5{--cor:#c77bd6}
 .rodape-menu{border-top:1px solid rgba(255,255,255,.14);padding:.9rem 1.3rem 1.1rem;font-size:.88rem}
 .rodape-menu p{margin-bottom:.6rem}
 .rodape-menu b{display:block}
