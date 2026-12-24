@@ -12,6 +12,8 @@ quadro de qualquer semana em qualquer dia, do corte da segunda ao fechamento da 
 > [Huggy](https://developers.huggy.io/pt/API/api-v3.html). Não há vínculo com essas empresas, nem
 > dado, código ou regra de empresa real. Os números descrevem o gerador, não um escritório de verdade.
 
+![Desenho do hub: um gerador cria o escritório fictício e alimenta três APIs simuladas, lidas em Python com carga incremental. As respostas cruas ficam na camada bronze do PostgreSQL em Docker. O dbt cria as camadas silver e gold e testa os dados. A gold vira um arquivo JSON que alimenta o hub navegável.](docs/desenho.webp)
+
 ## Arquitetura
 
 ```mermaid
