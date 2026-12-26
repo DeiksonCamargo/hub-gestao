@@ -4,7 +4,7 @@ from datetime import date
 from exportar.relatorio import montar, periodo
 
 
-def item(origem="planejado", concluido=True, squad="Squad 1", situacao="concluído", titulo="ISS", responsavel="Ana"):
+def item(origem="planejado", concluido=True, squad="Squad 1", situacao="concluído", titulo="Relatório mensal", responsavel="Ana"):
     return {"origem": origem, "concluido": concluido, "squad": squad, "situacao": situacao,
             "titulo": titulo, "empresa": "Padaria Exemplo 01", "responsavel": responsavel}
 

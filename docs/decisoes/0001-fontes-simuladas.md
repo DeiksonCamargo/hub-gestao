@@ -29,4 +29,4 @@ nenhuma empresa.
 
 ## Consequências
 - Trocar a URL base não garante que funcione na API real: as suposições precisam ser conferidas.
-- Os resultados falam do gerador, não de um escritório de verdade.
+- Os resultados falam do gerador, não de uma empresa de verdade.

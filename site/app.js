@@ -562,7 +562,7 @@
         regra("Entrou depois", "O que apareceu, ou teve o prazo trazido para a semana, entre o corte e o fechamento.") +
         regra("Esquecida", "Solicitação aberta há mais de 5 dias úteis sem atualização.") +
         regra("Metas", "30 horas úteis por solicitação e 15 minutos úteis até o primeiro atendimento. São inventadas.") + "</dl>") +
-      cartao("O que isto não mostra", '<ul class="caminho"><li>Os números descrevem o gerador, não um escritório de verdade.</li><li>Os prazos das obrigações são ilustrativos. Não use como calendário fiscal.</li>' +
+      cartao("O que isto não mostra", '<ul class="caminho"><li>Os números descrevem o gerador, não uma empresa de verdade.</li><li>Os prazos são ilustrativos.</li>' +
         "<li>Trabalho adiantado, com prazo em semana futura, não entra no percentual.</li><li>Nada do que se clica aqui é gravado.</li></ul>") + "</div></div>" };
   }
 

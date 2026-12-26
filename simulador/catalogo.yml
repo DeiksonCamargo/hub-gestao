@@ -1,21 +1,21 @@
-# Obrigações e rotinas do escritório fictício.
-# Os prazos são ILUSTRATIVOS, só para dar ritmo à simulação. Não servem como calendário fiscal.
+# Tarefas e rotinas da empresa fictícia.
+# Os prazos são ILUSTRATIVOS, só para dar ritmo à simulação. Troque os nomes para adaptar o hub a outro nicho.
 #   dia: dia do mês seguinte à competência (recua para dia útil)
 #   dia_util: enésimo dia útil do mês seguinte
 #   regimes: quem tem a obrigação (ausente = todos)
 obrigacoes:
-  - {id: 201, nome: Folha de pagamento, departamento: 3, dia_util: 5}
-  - {id: 202, nome: eSocial, departamento: 3, dia: 15}
-  - {id: 203, nome: FGTS Digital, departamento: 3, dia: 20}
-  - {id: 204, nome: DCTFWeb, departamento: 3, dia: 27}
-  - {id: 211, nome: ISS, departamento: 1, dia: 10}
-  - {id: 212, nome: EFD-Reinf, departamento: 1, dia: 15, regimes: [Lucro Real, Lucro Presumido]}
-  - {id: 213, nome: PGDAS-D e DAS, departamento: 1, dia: 20, regimes: [Simples Nacional]}
-  - {id: 214, nome: SPED Fiscal, departamento: 1, dia: 20, regimes: [Lucro Real, Lucro Presumido]}
-  - {id: 215, nome: EFD-Contribuições, departamento: 1, dia_util: 10, regimes: [Lucro Real, Lucro Presumido]}
-  - {id: 221, nome: Conciliação bancária, departamento: 2, dia: 18}
-  - {id: 222, nome: Balancete, departamento: 2, dia: 25}
-  - {id: 231, nome: Certidões negativas do mês, departamento: 6, dia: 22}
+  - {id: 201, nome: Escala do time, departamento: 3, dia_util: 5}
+  - {id: 202, nome: Cadastro de colaboradores, departamento: 3, dia: 15}
+  - {id: 203, nome: Controle de benefícios, departamento: 3, dia: 20}
+  - {id: 204, nome: Relatório de equipe, departamento: 3, dia: 27}
+  - {id: 211, nome: Relatório mensal, departamento: 1, dia: 10}
+  - {id: 212, nome: Revisão de contratos, departamento: 1, dia: 15, regimes: [Avançado, Completo]}
+  - {id: 213, nome: Fechamento do mês, departamento: 1, dia: 20, regimes: [Essencial]}
+  - {id: 214, nome: Auditoria de dados, departamento: 1, dia: 20, regimes: [Avançado, Completo]}
+  - {id: 215, nome: Conferência de cadastros, departamento: 1, dia_util: 10, regimes: [Avançado, Completo]}
+  - {id: 221, nome: Atualização do painel, departamento: 2, dia: 18}
+  - {id: 222, nome: Relatório de resultados, departamento: 2, dia: 25}
+  - {id: 231, nome: Renovação de documentos, departamento: 6, dia: 22}
   - {id: 241, nome: Fechamento financeiro, departamento: 4, dia_util: 7, so_bpo: true}
 
 # Rotina toda semana, no mesmo dia, para as empresas com BPO financeiro.
@@ -24,22 +24,22 @@ semanais:
 
 # Tarefas que surgem no meio do caminho.
 avulsas:
-  - {id: 301, nome: CND federal, departamento: 6}
-  - {id: 302, nome: CND estadual, departamento: 6}
-  - {id: 303, nome: CND municipal, departamento: 6}
-  - {id: 304, nome: Admissão de funcionário, departamento: 3}
-  - {id: 305, nome: Rescisão, departamento: 3}
-  - {id: 306, nome: Retificação de declaração, departamento: 1}
-  - {id: 307, nome: Relatório para o banco, departamento: 2}
+  - {id: 301, nome: Renovar contrato, departamento: 6}
+  - {id: 302, nome: Renovar licença, departamento: 6}
+  - {id: 303, nome: Renovar acesso, departamento: 6}
+  - {id: 304, nome: Entrada de colaborador, departamento: 3}
+  - {id: 305, nome: Saída de colaborador, departamento: 3}
+  - {id: 306, nome: Correção de relatório, departamento: 1}
+  - {id: 307, nome: Relatório sob demanda, departamento: 2}
   - {id: 308, nome: Pagamento extra, departamento: 4}
 
 assuntos:
-  1: [Dúvida sobre guia de imposto, Nota fiscal emitida com erro, Pedido de segunda via]
-  2: [Pedido de balancete, Dúvida sobre lançamento, Documento para financiamento]
+  1: [Dúvida sobre relatório, Documento enviado com erro, Pedido de segunda via]
+  2: [Pedido de relatório, Dúvida sobre indicador, Pedido de dados extras]
   3: [Alteração de dados de funcionário, Dúvida sobre férias, Envio de atestado]
   4: [Comprovante de pagamento, Alterar vencimento, Conta não reconhecida]
   5: [Atualização de cadastro, Pedido de reunião, Acesso ao portal]
-  6: [Pedido de certidão, Certidão com pendência]
+  6: [Pedido de documento, Documento com pendência]
 
 # Grupos com gente de vários squads. Cada ação vira um item da semana de quem responde por ela.
 comites:
@@ -47,16 +47,16 @@ comites:
     nome: Qualidade
     objetivo: Menos retrabalho e entregas certas na primeira vez.
     membros: [Alice, Davi, Gabi, Karen, Marina]
-    acoes: [Revisar o checklist do balancete, Levantar as causas de retificação, Padronizar nomes de arquivos,
-            Conferir amostra de guias, Escrever o roteiro de conferência da folha, Medir retrabalho por squad,
+    acoes: [Revisar o checklist de relatórios, Levantar as causas de correção, Padronizar nomes de arquivos,
+            Conferir amostra de entregas, Escrever o roteiro de conferência, Medir retrabalho por squad,
             Atualizar o modelo de e-mail de cobrança, Revisar prazos combinados com clientes]
   - id: tecnologia
     nome: Tecnologia
     objetivo: Tirar trabalho repetido da mão das pessoas.
     membros: [Bruno, Elisa, João, Lucas, Nuno]
-    acoes: [Mapear planilhas repetidas, Testar a importação de extratos, Revisar acessos ao portal,
+    acoes: [Mapear planilhas repetidas, Testar a importação de planilhas, Revisar acessos ao portal,
             Automatizar o lembrete de documentos, Documentar a rotina de backup, Avaliar assinatura digital,
-            Criar painel de certidões, Treinar o time no novo formulário]
+            Criar painel de documentos, Treinar o time no novo formulário]
   - id: clientes
     nome: Clientes
     objetivo: Ouvir quem é atendido e corrigir o que incomoda.
@@ -72,17 +72,17 @@ comites:
             Organizar a conversa individual do mês, Atualizar o mapa de substitutos, Preparar o encontro do time,
             Levantar cursos do próximo semestre, Revisar a escala do feriado]
 
-# Processos com etapas. Cada etapa espera por alguém: Escritório, Cliente ou Órgão.
+# Processos com etapas. Cada etapa espera por alguém: Equipe, Cliente ou Fornecedor.
 processos:
-  - nome: Abertura de empresa
-    passos: [[Reunir documentos, Cliente], [Pedir viabilidade, Órgão], [Registrar na junta, Órgão], [Emitir CNPJ, Órgão],
-             [Fazer inscrição municipal, Órgão], [Configurar nos sistemas, Escritório]]
+  - nome: Entrada de cliente
+    passos: [[Reunir documentos, Cliente], [Validar a proposta, Fornecedor], [Registrar o contrato, Fornecedor], [Liberar os acessos, Fornecedor],
+             [Fazer a integração, Fornecedor], [Configurar nos sistemas, Equipe]]
   - nome: Alteração contratual
-    passos: [[Conferir a mudança, Escritório], [Colher assinaturas, Cliente], [Registrar na junta, Órgão], [Atualizar cadastros, Escritório]]
+    passos: [[Conferir a mudança, Equipe], [Colher assinaturas, Cliente], [Registrar o contrato, Fornecedor], [Atualizar cadastros, Equipe]]
   - nome: Encerramento
-    passos: [[Levantar pendências, Escritório], [Aprovar o distrato, Cliente], [Registrar na junta, Órgão], [Baixar inscrições, Órgão]]
-  - nome: Troca de regime
-    passos: [[Simular cenários, Escritório], [Escolher com o cliente, Cliente], [Enviar a opção, Órgão]]
+    passos: [[Levantar pendências, Equipe], [Aprovar o encerramento, Cliente], [Registrar o contrato, Fornecedor], [Encerrar os acessos, Fornecedor]]
+  - nome: Troca de plano
+    passos: [[Simular cenários, Equipe], [Escolher com o cliente, Cliente], [Confirmar a mudança, Fornecedor]]
 
 # Pauta e o que ficou decidido.
 reunioes:
@@ -96,7 +96,7 @@ reunioes:
     - ["O que entrou depois do corte", "Anotar a origem para conversar no fechamento."]
   comites:
     qualidade:
-      - ["Retificações do mês", "Registrar a causa de cada uma na própria tarefa."]
+      - ["Correções do mês", "Registrar a causa de cada uma na própria tarefa."]
       - ["Checklists em uso", "Manter um só modelo por tipo de entrega."]
       - ["Amostra conferida", "Repetir a conferência com outra carteira."]
       - ["Erros que se repetem", "Tratar primeiro o que aparece em mais de um squad."]

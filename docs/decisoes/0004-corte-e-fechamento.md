@@ -14,7 +14,7 @@ corte, com prazo até sexta, é o planejado, e isso não muda depois. O que apar
 A conclusão usa a data de entrega, não o texto do status, que a documentação não lista por inteiro.
 
 ## Alternativas consideradas
-- **Segunda e sexta fixas:** em semana de feriado, o retrato sairia com o escritório fechado.
+- **Segunda e sexta fixas:** em semana de feriado, o retrato sairia com a empresa fechada.
 - **Atualizar o plano durante a semana:** o percentual ficaria sempre perto de 100%.
 
 ## Consequências

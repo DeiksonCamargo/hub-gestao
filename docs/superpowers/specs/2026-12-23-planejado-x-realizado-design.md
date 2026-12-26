@@ -3,7 +3,7 @@
 Data: 2026-12-23. Status: aprovado em 2026-12-23.
 
 ## Intenção
-Mostrar, com um escritório contábil fictício, como dados de duas ferramentas viram um retrato
+Mostrar, com uma empresa fictícia, como dados de duas ferramentas viram um retrato
 da semana: do que foi combinado na segunda, quanto saiu até sexta, e quanto do trabalho entrou
 depois?
 
@@ -50,4 +50,4 @@ As metas e os horários foram inventados para este projeto.
 
 ## Página
 Abas Semana, Relatório de sexta, SLA e fila, Como foi feito. Filtros de semana e squad. Visual do
-portfólio, claro e escuro. Aviso fixo de que o escritório e os dados são fictícios.
+portfólio, claro e escuro. Aviso fixo de que a empresa e os dados são fictícios.

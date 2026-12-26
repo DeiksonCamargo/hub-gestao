@@ -1,4 +1,4 @@
-# Hub de Gestão: a semana de um escritório contábil fictício
+# Hub de Gestão de Tarefas
 
 Projeto de portfólio que responde, toda sexta: **do que foi combinado na segunda, quanto saiu? E
 quanto do trabalho entrou depois?**
@@ -7,12 +7,12 @@ APIs simuladas, carga incremental, histórico de versões e arquitetura medalhã
 e dbt. O resultado é um hub estático, com menu de seis squads e quatro comitês. Os Dashboards mostram o
 quadro de qualquer semana em qualquer dia, do corte da segunda ao fechamento da sexta.
 
-> **Escritório e dados fictícios.** O formato segue a documentação pública do
+> **Empresa e dados fictícios.** O formato segue a documentação pública do
 > [Acessórias](https://api.acessorias.com/documentation) e da
 > [Huggy](https://developers.huggy.io/pt/API/api-v3.html). Não há vínculo com essas empresas, nem
-> dado, código ou regra de empresa real. Os números descrevem o gerador, não um escritório de verdade.
+> dado, código ou regra de empresa real. Os números descrevem o gerador, não uma empresa de verdade.
 
-![Desenho do hub: um gerador cria o escritório fictício e alimenta três APIs simuladas, lidas em Python com carga incremental. As respostas cruas ficam na camada bronze do PostgreSQL em Docker. O dbt cria as camadas silver e gold e testa os dados. A gold vira um arquivo JSON que alimenta o hub navegável.](docs/desenho.webp)
+![Desenho do hub: um gerador cria a empresa fictícia e alimenta três APIs simuladas, lidas em Python com carga incremental. As respostas cruas ficam na camada bronze do PostgreSQL em Docker. O dbt cria as camadas silver e gold e testa os dados. A gold vira um arquivo JSON que alimenta o hub navegável.](docs/desenho.webp)
 
 ## Arquitetura
 
@@ -55,14 +55,14 @@ As metas e os horários foram inventados para o projeto e ficam em `vars`, no `d
 | Planejamento | o que já se sabe da próxima semana, com simulação de responsável e dia |
 | Central de Atas | kick-offs e reuniões de comitê, com pautas e decisões |
 | Gestão de Processos | aberturas, alterações e encerramentos, por etapa e por quem precisa agir |
-| Wiki | rotinas e glossário do escritório fictício |
+| Wiki | rotinas e glossário da empresa fictícia |
 | Squad | painel, kick-off por dia, Kanban ou lista, solicitações, entregas e o que espera o cliente |
 | Comitê | ações abertas e concluídas, e quem participa |
 
 Os quadros têm busca, filtro por situação, tipo e prioridade, ordenação, agrupamento e visões de um
 clique. Qualquer item do menu pode ser fixado no topo, e a escolha fica só no navegador.
 
-A semana e o momento se escolhem apenas nos Dashboards. O resto do hub mostra o agora do escritório
+A semana e o momento se escolhem apenas nos Dashboards. O resto do hub mostra o agora da empresa
 fictício: quarta-feira da última semana simulada.
 
 A página é estática: nada do que se muda nela é gravado.
@@ -133,7 +133,7 @@ Para desligar o banco, mantendo os dados: `docker compose stop`.
 ## Limitações
 
 - Nada foi testado contra as APIs reais. Onde a documentação não define o formato, há suposições.
-- Os prazos das obrigações são ilustrativos e não servem como calendário fiscal.
+- Os prazos das obrigações são ilustrativos.
 - Mudanças que acontecem e se desfazem entre duas cargas não aparecem.
 - Trabalho adiantado, com prazo em semana futura, não entra no percentual.
 - O que é concluído depois do fechamento não conta em nenhuma semana.

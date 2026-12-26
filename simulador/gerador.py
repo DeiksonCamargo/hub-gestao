@@ -1,4 +1,4 @@
-"""Dados sintéticos do escritório fictício.
+"""Dados sintéticos da empresa fictícia.
 
 Cada item é uma linha do tempo: lista de (hora, campos que mudaram). O estado num instante é a
 soma dos eventos até ali. Tudo sai de uma semente fixa.
@@ -16,22 +16,22 @@ SEMENTE = 20261005
 CATALOGO = Path(__file__).resolve().parent / "catalogo.yml"
 
 DEPARTAMENTOS = [
-    {"id": 1, "nome": "Fiscal"}, {"id": 2, "nome": "Contábil"}, {"id": 3, "nome": "Departamento Pessoal"},
-    {"id": 4, "nome": "Financeiro"}, {"id": 5, "nome": "Relacionamento"}, {"id": 6, "nome": "Certidões", "pai": 1},
+    {"id": 1, "nome": "Operações"}, {"id": 2, "nome": "Dados"}, {"id": 3, "nome": "Pessoas"},
+    {"id": 4, "nome": "Financeiro"}, {"id": 5, "nome": "Relacionamento"}, {"id": 6, "nome": "Documentos", "pai": 1},
 ]
 # A plataforma de atendimento tem os próprios códigos e nomes de departamento.
 DEPARTAMENTOS_CHAT = [
-    {"id": 501, "name": "Suporte", "equipe": 5, "peso": 48}, {"id": 502, "name": "Fiscal", "equipe": 1, "peso": 17},
-    {"id": 503, "name": "RH e folha", "equipe": 3, "peso": 16}, {"id": 504, "name": "BPO", "equipe": 4, "peso": 11},
-    {"id": 505, "name": "Contábil", "equipe": 2, "peso": 8},
-    {"id": 506, "name": "Certidões", "equipe": 6, "peso": 10},
+    {"id": 501, "name": "Suporte", "equipe": 5, "peso": 48}, {"id": 502, "name": "Operações", "equipe": 1, "peso": 17},
+    {"id": 503, "name": "Pessoas", "equipe": 3, "peso": 16}, {"id": 504, "name": "Financeiro", "equipe": 4, "peso": 11},
+    {"id": 505, "name": "Dados", "equipe": 2, "peso": 8},
+    {"id": 506, "name": "Documentos", "equipe": 6, "peso": 10},
 ]
 TABULACOES = [{"id": 701, "name": "Resolvido"}, {"id": 702, "name": "Virou solicitação"}, {"id": 703, "name": "Sem retorno do cliente"}]
 EQUIPES = {1: ["Alice", "Bruno", "Carla"], 2: ["Davi", "Elisa", "Fábio"], 3: ["Gabi", "Hugo"],
            4: ["Iara", "João"], 5: ["Karen", "Lucas"],
            6: ["Marina", "Nuno"]}
 SEGMENTOS = ["Padaria", "Oficina", "Clínica", "Mercado", "Escola", "Transportes", "Estúdio", "Farmácia", "Livraria", "Pousada"]
-REGIMES = ["Simples Nacional", "Lucro Presumido", "Lucro Real"]
+REGIMES = ["Essencial", "Completo", "Avançado"]
 SENTIMENTOS = ["positivo", "neutro", "negativo", "crítico"]
 PRIORIDADES = ["Muito alta", "Alta", "Média", "Baixa"]
 # chance de a entrega sair depois do prazo combinado, por departamento
@@ -304,8 +304,8 @@ def _sentimentos(rng, atendimentos):
 
 
 def _processos(rng, catalogo, empresas):
-    """Cada processo anda etapa por etapa. Quem depende do cliente ou de um órgão demora mais."""
-    itens, dias = [], {"Escritório": 1.2, "Cliente": 3, "Órgão": 4}
+    """Cada processo anda etapa por etapa. Quem depende do cliente ou de um fornecedor demora mais."""
+    itens, dias = [], {"Equipe": 1.2, "Cliente": 3, "Fornecedor": 4}
     for n in range(1, 37):
         tipo, empresa = rng.choices(catalogo["processos"], [40, 32, 14, 14])[0], rng.choice(empresas)
         depto = rng.choice([1, 2, 5, 6])

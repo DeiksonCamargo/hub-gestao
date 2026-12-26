@@ -116,7 +116,7 @@ window.Paginas = function (h) {
   }
   function processos(aba) {
     var todos = processosAgora().sort(porParado), ativos = todos.filter(function (x) { return x.ativo; }), prontos = todos.filter(function (x) { return !x.ativo; });
-    var topo = h.cabeca("Gestão de Processos", "Aberturas, alterações e encerramentos de empresas, em " + h.quando() + ".") +
+    var topo = h.cabeca("Gestão de Processos", "Entradas, mudanças e encerramentos de clientes, em " + h.quando() + ".") +
       h.abas("processos", aba, [["painel", "Painel"], ["quadro", "Quadro"], ["encerrados", "Encerrados"]]);
     if (aba === "painel") {
       var barras = function (grupos) {
@@ -127,8 +127,8 @@ window.Paginas = function (h) {
       };
       var parados = ativos.filter(function (x) { return x.parado; }), espera = function (q) { return conta(ativos, function (x) { return x.espera === q; }); };
       return { html: topo + '<div class="indicadores">' + h.indicador("Processos ativos", ativos.length, prontos.length + " já concluídos") +
-        h.indicador("Parados", parados.length, "há mais de 5 dias úteis", parados.length ? "ruim" : "") + h.indicador("Com o escritório", espera("Escritório"), "dependem do time") +
-        h.indicador("Com o cliente", espera("Cliente"), "esperam resposta") + h.indicador("Com um órgão", espera("Órgão"), "esperam análise") + "</div>" +
+        h.indicador("Parados", parados.length, "há mais de 5 dias úteis", parados.length ? "ruim" : "") + h.indicador("Com a equipe", espera("Equipe"), "dependem do time") +
+        h.indicador("Com o cliente", espera("Cliente"), "esperam resposta") + h.indicador("Com um fornecedor", espera("Fornecedor"), "esperam análise") + "</div>" +
         (ativos.length ? '<div class="duas">' + h.cartao("Em que etapa estão", barras(agrupar(ativos, function (x) { return x.nome; }))) + h.cartao("Há mais tempo sem andar", linhasProcesso(ativos.slice(0, 6), "")) + "</div>" +
           '<div class="duas">' + h.cartao("Por tipo de processo", barras(agrupar(ativos, function (x) { return x.p.tipo; }))) + h.cartao("Por responsável", barras(agrupar(ativos, function (x) { return x.p.responsavel; }))) + "</div>"
           : '<p class="vazio">Nenhum processo ativo neste momento.</p>') };
@@ -142,7 +142,7 @@ window.Paginas = function (h) {
       var l = todos.filter(function (x) { return (!filtro.tipo || x.p.tipo === filtro.tipo) && (!busca || slug(x.p.empresa + " " + x.p.tipo + " " + x.p.responsavel + " p-" + x.p.id).indexOf(busca) >= 0); });
       var ativosAqui = l.filter(function (x) { return x.ativo; });
       var cols = filtro.por === "tipo" ? tipos.map(function (t) { return { nome: t, l: ativosAqui.filter(function (x) { return x.p.tipo === t; }) }; })
-        : ["Escritório", "Cliente", "Órgão"].map(function (q) { return { nome: q, nota: "precisa agir", l: ativosAqui.filter(function (x) { return x.espera === q; }) }; });
+        : ["Equipe", "Cliente", "Fornecedor"].map(function (q) { return { nome: q, nota: "precisa agir", l: ativosAqui.filter(function (x) { return x.espera === q; }) }; });
       if (filtro.por === "espera") cols.push({ nome: "Concluídos", nota: "os mais recentes", l: l.filter(function (x) { return !x.ativo; }).sort(function (a, b) { return a.dias - b.dias; }), corta: 4 });
       $("contagem").textContent = plural(ativosAqui.length, "processo ativo", "processos ativos");
       $("quadro").innerHTML = cols.map(function (c) {
@@ -238,7 +238,7 @@ window.Paginas = function (h) {
       });
       $("lista-wiki").innerHTML = html ? html + "</ul>" : '<p class="vazio">Nenhum texto com essa busca.</p>';
     };
-    return { html: h.cabeca("Wiki", "Combinados e rotinas do escritório fictício.") +
+    return { html: h.cabeca("Wiki", "Combinados e rotinas da empresa fictícia.") +
       '<div class="ferramentas"><input type="search" id="busca-wiki" placeholder="Buscar na wiki" aria-label="Buscar na wiki" value="' + esc(filtro.wiki) + '"></div>' +
       '<div class="mestre' + (artigo ? " aberto" : "") + '"><div class="lado cartao" id="lista-wiki"></div><article class="cartao leitura texto"><a class="voltar" href="#/wiki">Voltar para os textos</a><p class="nota">' + atual.secao + "</p><h2>" + atual.titulo + "</h2>" + atual.html + "</article></div>",
     depois: function () { ligarCampo("busca-wiki", "wiki", lista); lista(); } };

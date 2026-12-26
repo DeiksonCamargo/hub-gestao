@@ -14,7 +14,7 @@ class Site(unittest.TestCase):
         cls.dados = json.loads((SITE / "dados.json").read_text(encoding="utf-8"))
 
     def test_avisa_que_e_ficticio(self):
-        self.assertIn("Escritório e dados fictícios", self.html)
+        self.assertIn("Empresa e dados fictícios", self.html)
         self.assertIn("sem vínculo com as empresas", self.html)
 
     def test_sem_travessao(self):
