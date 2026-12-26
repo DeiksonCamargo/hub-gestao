@@ -1,5 +1,5 @@
 # Tarefas e rotinas da empresa fictícia.
-# Os prazos são ILUSTRATIVOS, só para dar ritmo à simulação. Troque os nomes para adaptar o hub a outro nicho.
+# Os prazos são ILUSTRATIVOS, só para dar ritmo à simulação.
 #   dia: dia do mês seguinte à competência (recua para dia útil)
 #   dia_util: enésimo dia útil do mês seguinte
 #   regimes: quem tem a obrigação (ausente = todos)
