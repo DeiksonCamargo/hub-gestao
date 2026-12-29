@@ -1,67 +1,344 @@
 version: 2
-
 models:
-  - name: gld_semanas
-    description: Corte e fechamento de cada semana, ajustados por feriado.
-    columns:
-      - {name: semana, data_tests: [unique, not_null]}
-  - name: gld_kickoff_itens
-    description: Uma linha por item em cada semana. O planejado é o retrato do corte e não muda depois.
+- name: gld_semanas
+  description: Corte e fechamento de cada semana, ajustados por feriado.
+  columns:
+  - name: semana
+    description: Segunda-feira que identifica a semana.
     data_tests:
-      - chave_unica: {arguments: {colunas: [semana, item_id]}}
-    columns:
-      - {name: origem, data_tests: [not_null, {accepted_values: {arguments: {values: [planejado, entrou depois]}}}]}
-      - name: situacao
-        data_tests:
-          - accepted_values:
-              arguments:
-                values: [concluído, aguardando cliente, reprogramado, sem responsável, chegou perto do prazo, em aberto]
-      - {name: squad, data_tests: [not_null]}
-      - {name: empresa, data_tests: [not_null]}
-  - name: gld_semana_squad
-    description: Planejado, entrou depois e concluídos por semana e squad.
+    - unique
+    - not_null
+  - name: fim
+    description: Sexta-feira da semana.
+  - name: corte
+    description: Primeiro dia útil às 9h, quando o planejado é fotografado.
+  - name: fechamento
+    description: Último dia útil às 16h.
+- name: gld_kickoff_itens
+  description: Uma linha por item em cada semana. O planejado é o retrato do corte e não muda depois.
+  data_tests:
+  - chave_unica:
+      arguments:
+        colunas:
+        - semana
+        - item_id
+  columns:
+  - name: semana
+    description: Segunda-feira que identifica a semana.
+  - name: item_id
+    description: 'Item de trabalho. O prefixo diz o tipo: E- entrega, S- solicitação, C- ação de comitê, A- atendimento.'
+  - name: tipo
+    description: entrega, solicitacao ou acao.
+  - name: titulo
+    description: Nome da tarefa, da solicitação ou da ação.
+  - name: empresa
+    description: Nome do cliente fictício. Ações de comitê aparecem como Interno.
     data_tests:
-      - chave_unica: {arguments: {colunas: [semana, squad]}}
-  - name: gld_momentos
-    description: Corte, fim de cada dia e fechamento de cada semana.
+    - not_null
+  - name: comite
+    description: Comitê da ação, em slv_comites. Só ações têm.
+  - name: prioridade
+    description: Prioridade da solicitação. Nos outros tipos fica nulo.
+  - name: squad
+    description: Squad responsável, definido pelo departamento (seed squads).
     data_tests:
-      - chave_unica: {arguments: {colunas: [semana, ordem]}}
-  - name: gld_kickoff_momentos
-    description: O estado de cada item da semana em cada momento do quadro.
+    - not_null
+  - name: responsavel
+    description: Pessoa responsável. Nulo quando ninguém foi definido.
+  - name: prazo
+    description: Data limite. Nulo quando o item não tem prazo.
+  - name: origem
+    description: planejado (estava no corte) ou entrou depois.
     data_tests:
-      - chave_unica: {arguments: {colunas: [semana, item_id, ordem]}}
-  - name: gld_paradas
-    description: Solicitações abertas no fechamento e há quantos dias úteis ninguém mexe nelas.
+    - not_null
+    - accepted_values:
+        arguments:
+          values:
+          - planejado
+          - entrou depois
+  - name: entrou_em
+    description: Quando o item entrou na semana. Nulo para o planejado.
+  - name: concluido
+    description: Se estava concluído no fechamento.
+  - name: situacao
+    description: 'Como o item terminou a semana: concluído, aguardando cliente, reprogramado, sem responsável, chegou
+      perto do prazo ou em aberto.'
     data_tests:
-      - chave_unica: {arguments: {colunas: [semana, item_id]}}
-    columns:
-      - {name: squad, data_tests: [not_null]}
-  - name: gld_acoes
-    description: Ações dos comitês, com as datas de cada situação.
-    columns:
-      - {name: item_id, data_tests: [unique, not_null]}
-      - {name: squad, data_tests: [not_null]}
-  - name: gld_sentimentos
-    description: Conversas por semana, squad e sentimento.
+    - accepted_values:
+        arguments:
+          values:
+          - concluído
+          - aguardando cliente
+          - reprogramado
+          - sem responsável
+          - chegou perto do prazo
+          - em aberto
+  - name: veio_da_anterior
+    description: Verdadeiro quando o item já estava na semana anterior.
+- name: gld_semana_squad
+  description: Planejado, entrou depois e concluídos por semana e squad. Toda semana tem uma linha por squad, mesmo
+    sem item.
+  data_tests:
+  - chave_unica:
+      arguments:
+        colunas:
+        - semana
+        - squad
+  columns:
+  - name: semana
+    description: Segunda-feira que identifica a semana.
+  - name: squad
+    description: Squad responsável, definido pelo departamento (seed squads).
+  - name: planejado
+    description: Itens planejados no corte.
+  - name: planejado_concluido
+    description: Planejados concluídos até o fechamento.
+  - name: depois
+    description: Itens que entraram depois do corte.
+  - name: depois_concluido
+    description: Desses, quantos foram concluídos.
+  - name: veio_da_anterior
+    description: Itens que vieram da semana anterior.
+  - name: pct_planejado
+    description: Percentual do planejado que foi concluído.
+  - name: pct_depois
+    description: Percentual concluído entre os que entraram depois.
+  - name: pct_entrou_depois
+    description: Parcela do trabalho da semana que entrou depois do corte.
+- name: gld_momentos
+  description: Corte, fim de cada dia e fechamento de cada semana (decisão 0005).
+  data_tests:
+  - chave_unica:
+      arguments:
+        colunas:
+        - semana
+        - ordem
+  columns:
+  - name: semana
+    description: Segunda-feira que identifica a semana.
+  - name: ordem
+    description: Posição do momento dentro da semana, a partir de 1.
+  - name: momento
+    description: Instante em que o quadro é visto.
+- name: gld_kickoff_momentos
+  description: O estado de cada item da semana em cada momento do quadro. O que entrou depois só aparece a partir
+    da entrada.
+  data_tests:
+  - chave_unica:
+      arguments:
+        colunas:
+        - semana
+        - item_id
+        - ordem
+  columns:
+  - name: semana
+    description: Segunda-feira que identifica a semana.
+  - name: item_id
+    description: 'Item de trabalho. O prefixo diz o tipo: E- entrega, S- solicitação, C- ação de comitê, A- atendimento.'
+  - name: ordem
+    description: Posição do momento dentro da semana, a partir de 1.
+  - name: momento
+    description: Instante em que o quadro é visto.
+  - name: andamento
+    description: a fazer, em andamento, aguardando cliente ou concluído.
+  - name: prazo
+    description: Prazo que o item tinha naquele momento.
+  - name: responsavel
+    description: Responsável naquele momento.
+- name: gld_paradas
+  description: Solicitações abertas no fechamento e há quantos dias úteis ninguém mexe nelas.
+  data_tests:
+  - chave_unica:
+      arguments:
+        colunas:
+        - semana
+        - item_id
+  columns:
+  - name: semana
+    description: Segunda-feira que identifica a semana.
+  - name: item_id
+    description: 'Item de trabalho. O prefixo diz o tipo: E- entrega, S- solicitação, C- ação de comitê, A- atendimento.'
+  - name: titulo
+    description: Nome da tarefa, da solicitação ou da ação.
+  - name: empresa
+    description: Nome do cliente fictício. Ações de comitê aparecem como Interno.
+  - name: squad
+    description: Squad responsável, definido pelo departamento (seed squads).
     data_tests:
-      - chave_unica: {arguments: {colunas: [semana, squad, sentimento]}}
-  - name: gld_proxima_semana
-    description: O que já se sabia, no fechamento, sobre a semana seguinte.
+    - not_null
+  - name: responsavel
+    description: Pessoa responsável. Nulo quando ninguém foi definido.
+  - name: status
+    description: Nova, Resolvendo, Cliente ou Finalizada.
+  - name: aberta_em
+    description: Data e hora de abertura da solicitação.
+  - name: atualizada_em
+    description: Última vez em que alguém mexeu na solicitação.
+  - name: dias_parada
+    description: Dias úteis desde a última atualização.
+  - name: esquecida
+    description: Verdadeiro acima de 5 dias úteis parada.
+- name: gld_acoes
+  description: Ações dos comitês, com as datas de cada situação.
+  columns:
+  - name: item_id
+    description: 'Item de trabalho. O prefixo diz o tipo: E- entrega, S- solicitação, C- ação de comitê, A- atendimento.'
     data_tests:
-      - chave_unica: {arguments: {colunas: [semana, item_id]}}
-    columns:
-      - {name: squad, data_tests: [not_null]}
-  - name: gld_processos_momentos
-    description: A etapa de cada processo em cada momento do quadro.
+    - unique
+    - not_null
+  - name: comite
+    description: Comitê da ação, em slv_comites. Só ações têm.
+  - name: titulo
+    description: Nome da tarefa, da solicitação ou da ação.
+  - name: responsavel
+    description: Pessoa responsável. Nulo quando ninguém foi definido.
+  - name: squad
+    description: Squad responsável, definido pelo departamento (seed squads).
     data_tests:
-      - chave_unica: {arguments: {colunas: [semana, processo_id, ordem]}}
-  - name: gld_dias
-    description: Entregas e solicitações de cada dia útil, por squad.
+    - not_null
+  - name: prazo
+    description: Data limite. Nulo quando o item não tem prazo.
+  - name: criada_em
+    description: Primeira vez em que a ação foi vista.
+  - name: iniciada_em
+    description: Primeira vez vista em andamento.
+  - name: concluida_em
+    description: Primeira vez vista como concluída.
+- name: gld_sentimentos
+  description: Conversas encerradas até o fechamento, por semana de chegada, squad e sentimento.
+  data_tests:
+  - chave_unica:
+      arguments:
+        colunas:
+        - semana
+        - squad
+        - sentimento
+  columns:
+  - name: semana
+    description: Segunda-feira que identifica a semana.
+  - name: squad
+    description: Squad responsável, definido pelo departamento (seed squads).
+  - name: sentimento
+    description: positivo, neutro, negativo ou crítico.
+  - name: conversas
+    description: Quantidade de conversas.
+- name: gld_proxima_semana
+  description: 'O que já se sabia, no fechamento, sobre a semana seguinte: o que segue aberto com prazo até o fim
+    dela e as solicitações sem prazo.'
+  data_tests:
+  - chave_unica:
+      arguments:
+        colunas:
+        - semana
+        - item_id
+  columns:
+  - name: semana
+    description: Semana em que o retrato foi tirado, não a seguinte.
+  - name: item_id
+    description: 'Item de trabalho. O prefixo diz o tipo: E- entrega, S- solicitação, C- ação de comitê, A- atendimento.'
+  - name: tipo
+    description: entrega, solicitacao ou acao.
+  - name: titulo
+    description: Nome da tarefa, da solicitação ou da ação.
+  - name: empresa
+    description: Nome do cliente fictício. Ações de comitê aparecem como Interno.
+  - name: comite
+    description: Comitê da ação, em slv_comites. Só ações têm.
+  - name: squad
+    description: Squad responsável, definido pelo departamento (seed squads).
     data_tests:
-      - chave_unica: {arguments: {colunas: [dia, squad]}}
-  - name: gld_sla
-    description: Tempo em horário útil até resolver a solicitação ou até o primeiro atendimento.
-    columns:
-      - {name: item_id, data_tests: [unique, not_null]}
-      - {name: minutos, data_tests: [not_null]}
-      - {name: resultado, data_tests: [{accepted_values: {arguments: {values: [cumpriu, estourou, em andamento, sem atendimento]}}}]}
+    - not_null
+  - name: responsavel
+    description: Pessoa responsável. Nulo quando ninguém foi definido.
+  - name: prazo
+    description: Data limite. Nulo quando o item não tem prazo.
+  - name: prioridade
+    description: Prioridade da solicitação. Nos outros tipos fica nulo.
+  - name: andamento
+    description: Andamento no fechamento.
+- name: gld_processos_momentos
+  description: A etapa de cada processo em cada momento do quadro.
+  data_tests:
+  - chave_unica:
+      arguments:
+        colunas:
+        - semana
+        - processo_id
+        - ordem
+  columns:
+  - name: semana
+    description: Segunda-feira que identifica a semana.
+  - name: ordem
+    description: Posição do momento dentro da semana, a partir de 1.
+  - name: momento
+    description: Instante em que o quadro é visto.
+  - name: processo_id
+    description: Identificador do processo.
+  - name: passo
+    description: Quantidade ou posição da etapa em que o processo está.
+  - name: concluido
+    description: Se o processo já tinha terminado.
+  - name: dias_parado
+    description: Dias úteis sem o processo andar.
+- name: gld_dias
+  description: Movimento de cada dia útil por squad. O que cai em dia sem expediente conta no dia útil seguinte.
+    Entregas ficam no mês do prazo.
+  data_tests:
+  - chave_unica:
+      arguments:
+        colunas:
+        - dia
+        - squad
+  columns:
+  - name: dia
+    description: Dia útil.
+  - name: squad
+    description: Squad responsável, definido pelo departamento (seed squads).
+  - name: previstas
+    description: Entregas com prazo no dia.
+  - name: entregues
+    description: Entregas que saíram no dia, dentro do mês do prazo. As adiantadas contam no primeiro dia útil do
+      mês.
+  - name: abertas
+    description: Solicitações abertas no dia.
+  - name: finalizadas
+    description: Solicitações finalizadas no dia.
+- name: gld_sla
+  description: Tempo em horário útil até resolver a solicitação (meta de 30 horas) ou até o primeiro atendimento
+    (meta de 15 minutos).
+  columns:
+  - name: item_id
+    description: Solicitação (S-) ou atendimento (A-).
+    data_tests:
+    - unique
+    - not_null
+  - name: tipo
+    description: solicitacao ou atendimento.
+  - name: squad
+    description: Squad responsável, definido pelo departamento (seed squads).
+  - name: responsavel
+    description: Responsável pela solicitação ou agente do atendimento.
+  - name: inicio
+    description: Quando o pedido ou a conversa começou.
+  - name: fim
+    description: Finalização da solicitação ou primeiro atendimento. Nulo se ainda não houve.
+  - name: semana
+    description: Segunda-feira da semana de início.
+  - name: hora
+    description: Hora do dia em que começou.
+  - name: minutos
+    description: Minutos de expediente decorridos.
+    data_tests:
+    - not_null
+  - name: meta
+    description: Meta em minutos de expediente.
+  - name: resultado
+    description: cumpriu, estourou, em andamento ou sem atendimento.
+    data_tests:
+    - accepted_values:
+        arguments:
+          values:
+          - cumpriu
+          - estourou
+          - em andamento
+          - sem atendimento

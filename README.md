@@ -7,6 +7,8 @@ APIs simuladas, carga incremental, histórico de versões e arquitetura medalhã
 e dbt. O resultado é um hub estático, com menu de seis squads e quatro comitês. Os Dashboards mostram o
 quadro de qualquer semana em qualquer dia, do corte da segunda ao fechamento da sexta.
 
+**[Abrir o hub](https://deiksoncamargo.github.io/hub-gestao/)** · **[Dicionário de dados e linhagem](https://deiksoncamargo.github.io/hub-gestao/dbt/)** (dbt docs)
+
 > **Empresa e dados fictícios.** O formato segue a documentação pública do
 > [Acessórias](https://api.acessorias.com/documentation) e da
 > [Huggy](https://developers.huggy.io/pt/API/api-v3.html). Não há vínculo com essas empresas, nem
@@ -84,6 +86,7 @@ A página é estática: nada do que se muda nela é gravado.
   quadro em cada momento, a contagem de dias parados, a próxima semana, as etapas dos processos e o
   acumulado do mês.
 - **Testes de dados no dbt**: chaves, valores aceitos, uma versão vigente por item, soma por squad.
+- **Documentação**: todos os modelos e colunas têm descrição, publicada com a linhagem pelo dbt docs.
 - **Conferência cruzada**: `exportar/conferir.py` recalcula tudo em Python, direto dos eventos do
   gerador, e falha se um item divergir.
 - **CI** roda o pipeline inteiro e exige que o JSON publicado seja idêntico ao gerado.

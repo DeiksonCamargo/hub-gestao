@@ -1,67 +1,344 @@
 version: 2
-
 models:
-  - name: slv_empresas
-    columns:
-      - {name: empresa_id, data_tests: [unique, not_null]}
-      - {name: empresa, data_tests: [not_null]}
-  - name: slv_departamentos
-    description: Departamentos das duas ferramentas, com o squad de cada um.
-    columns:
-      - {name: squad, description: Nulo indica departamento novo na fonte sem squad definido no seed., data_tests: [not_null]}
-  - name: slv_agentes
-    columns:
-      - {name: agente_id, data_tests: [unique, not_null]}
-  - name: slv_entregas_versoes
-    description: Uma linha por mudança de estado de cada entrega (decisão 0003).
+- name: slv_empresas
+  description: Clientes fictícios, na última versão lida.
+  columns:
+  - name: empresa_id
+    description: Identificador da empresa na origem.
     data_tests:
-      - uma_versao_vigente: {arguments: {chave: entrega_id}}
-    columns:
-      - {name: prazo, data_tests: [not_null]}
-      - {name: tipo, data_tests: [{accepted_values: {arguments: {values: [O, T]}}}]}
-  - name: slv_solicitacoes_versoes
-    description: Uma linha por mudança de estado de cada solicitação.
+    - unique
+    - not_null
+  - name: empresa
+    description: Nome do cliente fictício. Ações de comitê aparecem como Interno.
     data_tests:
-      - uma_versao_vigente: {arguments: {chave: solicitacao_id}}
-    columns:
-      - {name: aberta_em, data_tests: [not_null]}
-      - {name: status, data_tests: [{accepted_values: {arguments: {values: [Nova, Resolvendo, Cliente, Finalizada]}}}]}
-  - name: slv_atendimentos_versoes
-    description: Uma linha por mudança de estado de cada atendimento.
+    - not_null
+  - name: regime
+    description: 'Plano do cliente: Essencial, Completo ou Avançado.'
+  - name: uf
+    description: Estado.
+- name: slv_departamentos
+  description: Departamentos das duas ferramentas, com o squad de cada um.
+  columns:
+  - name: fonte
+    description: 'Ferramenta de origem: acessorias ou huggy.'
+  - name: departamento_id
+    description: Código do departamento na ferramenta de origem.
+  - name: departamento
+    description: Nome do departamento na origem.
+  - name: squad
+    description: Nulo indica departamento novo na fonte sem squad definido no seed.
     data_tests:
-      - uma_versao_vigente: {arguments: {chave: atendimento_id}}
-    columns:
-      - {name: aberto_em, data_tests: [not_null]}
-  - name: slv_acoes_versoes
-    description: Uma linha por mudança de cada ação de comitê.
+    - not_null
+- name: slv_agentes
+  description: Pessoas que atendem no chat.
+  columns:
+  - name: agente_id
+    description: Identificador do agente.
     data_tests:
-      - uma_versao_vigente: {arguments: {chave: acao_id}}
-    columns:
-      - {name: comite, data_tests: [{relationships: {arguments: {to: ref('slv_comites'), field: comite}}}]}
-  - name: slv_comites
-    columns:
-      - {name: comite, data_tests: [unique, not_null]}
-  - name: slv_sentimentos
-    columns:
-      - {name: atendimento_id, data_tests: [unique, not_null]}
-      - {name: sentimento, data_tests: [{accepted_values: {arguments: {values: [positivo, neutro, negativo, crítico]}}}]}
-  - name: slv_itens_versoes
-    description: Entregas, solicitações e ações de comitê no mesmo formato.
-    columns:
-      - {name: andamento, data_tests: [{accepted_values: {arguments: {values: [a fazer, em andamento, aguardando cliente, concluído]}}}]}
-      - {name: squad, data_tests: [not_null]}
-      - {name: empresa_id, data_tests: [{relationships: {arguments: {to: ref('slv_empresas'), field: empresa_id}}}]}
-  - name: slv_processos_versoes
-    description: Uma linha por etapa vencida em cada processo.
+    - unique
+    - not_null
+  - name: agente
+    description: Nome do agente.
+- name: slv_entregas_versoes
+  description: Uma linha por mudança de estado de cada entrega (decisão 0003).
+  data_tests:
+  - uma_versao_vigente:
+      arguments:
+        chave: entrega_id
+  columns:
+  - name: entrega_id
+    description: Identificador da entrega (EntID).
+  - name: empresa_id
+    description: Cliente, em slv_empresas.
+  - name: nome
+    description: Nome da tarefa.
+  - name: tipo
+    description: 'Tipo vindo da origem: O ou T.'
     data_tests:
-      - uma_versao_vigente: {arguments: {chave: processo_id}}
-    columns:
-      - {name: empresa_id, data_tests: [{relationships: {arguments: {to: ref('slv_empresas'), field: empresa_id}}}]}
-  - name: slv_atas
-    columns:
-      - {name: ata_id, data_tests: [unique, not_null]}
-      - {name: situacao, data_tests: [{accepted_values: {arguments: {values: [agendada, realizada]}}}]}
-  - name: slv_comentarios
-    columns:
-      - {name: comentario_id, data_tests: [unique, not_null]}
-      - {name: item_id, data_tests: [not_null]}
+    - accepted_values:
+        arguments:
+          values:
+          - O
+          - T
+  - name: departamento_id
+    description: Código do departamento na ferramenta de origem.
+  - name: responsavel
+    description: Pessoa responsável. Nulo quando ninguém foi definido.
+  - name: prazo
+    description: Data limite. Nulo quando o item não tem prazo.
+    data_tests:
+    - not_null
+  - name: entregue_em
+    description: Data de entrega. Nulo se ainda não saiu.
+  - name: visto_em
+    description: Momento da carga em que esta versão foi vista pela primeira vez.
+  - name: valido_ate
+    description: Momento em que a versão seguinte apareceu. Nulo quando esta é a versão atual.
+- name: slv_solicitacoes_versoes
+  description: Uma linha por mudança de estado de cada solicitação.
+  data_tests:
+  - uma_versao_vigente:
+      arguments:
+        chave: solicitacao_id
+  columns:
+  - name: solicitacao_id
+    description: Identificador da solicitação (SolID).
+  - name: empresa_id
+    description: Cliente, em slv_empresas.
+  - name: assunto
+    description: Assunto do pedido.
+  - name: tipo
+    description: Tipo da solicitação na origem.
+  - name: prioridade
+    description: Prioridade do pedido.
+  - name: status
+    description: Nova, Resolvendo, Cliente ou Finalizada.
+    data_tests:
+    - accepted_values:
+        arguments:
+          values:
+          - Nova
+          - Resolvendo
+          - Cliente
+          - Finalizada
+  - name: departamento_id
+    description: Código do departamento na ferramenta de origem.
+  - name: responsavel
+    description: Pessoa responsável. Nulo quando ninguém foi definido.
+  - name: aberta_em
+    description: Data e hora de abertura da solicitação.
+    data_tests:
+    - not_null
+  - name: prazo
+    description: Data limite. Nulo quando o item não tem prazo.
+  - name: finalizada_em
+    description: Data e hora da finalização. Nulo se segue aberta.
+  - name: atualizada_em
+    description: Última vez em que alguém mexeu na solicitação.
+  - name: visto_em
+    description: Momento da carga em que esta versão foi vista pela primeira vez.
+  - name: valido_ate
+    description: Momento em que a versão seguinte apareceu. Nulo quando esta é a versão atual.
+- name: slv_atendimentos_versoes
+  description: Uma linha por mudança de estado de cada atendimento no chat.
+  data_tests:
+  - uma_versao_vigente:
+      arguments:
+        chave: atendimento_id
+  columns:
+  - name: atendimento_id
+    description: Identificador da conversa de atendimento.
+  - name: departamento_id
+    description: Código do departamento na ferramenta de origem.
+  - name: agente_id
+    description: Agente que atendeu, em slv_agentes.
+  - name: situacao
+    description: Situação informada pelo chat.
+  - name: aberto_em
+    description: Quando a conversa chegou.
+    data_tests:
+    - not_null
+  - name: atendido_em
+    description: Primeiro atendimento. Nulo se ninguém atendeu.
+  - name: encerrado_em
+    description: Quando a conversa foi encerrada.
+  - name: visto_em
+    description: Momento da carga em que esta versão foi vista pela primeira vez.
+  - name: valido_ate
+    description: Momento em que a versão seguinte apareceu. Nulo quando esta é a versão atual.
+- name: slv_acoes_versoes
+  description: Uma linha por mudança de cada ação de comitê.
+  data_tests:
+  - uma_versao_vigente:
+      arguments:
+        chave: acao_id
+  columns:
+  - name: acao_id
+    description: Identificador da ação de comitê.
+  - name: comite
+    description: Comitê da ação, em slv_comites. Só ações têm.
+    data_tests:
+    - relationships:
+        arguments:
+          to: ref('slv_comites')
+          field: comite
+  - name: titulo
+    description: Nome da tarefa, da solicitação ou da ação.
+  - name: responsavel
+    description: Pessoa responsável. Nulo quando ninguém foi definido.
+  - name: departamento_id
+    description: Código do departamento na ferramenta de origem.
+  - name: prazo
+    description: Data limite. Nulo quando o item não tem prazo.
+  - name: situacao
+    description: a fazer, em andamento ou concluída.
+  - name: criada_em
+    description: Quando a ação foi criada.
+  - name: concluida_em
+    description: Quando foi concluída. Nulo se ainda está aberta.
+  - name: visto_em
+    description: Momento da carga em que esta versão foi vista pela primeira vez.
+  - name: valido_ate
+    description: Momento em que a versão seguinte apareceu. Nulo quando esta é a versão atual.
+- name: slv_comites
+  description: Comitês internos.
+  columns:
+  - name: comite
+    description: Código do comitê.
+    data_tests:
+    - unique
+    - not_null
+  - name: nome
+    description: Nome do comitê.
+  - name: objetivo
+    description: Para que o comitê existe.
+  - name: membros
+    description: Lista de membros (JSON).
+- name: slv_sentimentos
+  description: Uma leitura de sentimento por conversa encerrada. É sorteada pelo gerador, sem modelo de IA.
+  columns:
+  - name: atendimento_id
+    description: Identificador da conversa de atendimento.
+    data_tests:
+    - unique
+    - not_null
+  - name: sentimento
+    description: positivo, neutro, negativo ou crítico.
+    data_tests:
+    - accepted_values:
+        arguments:
+          values:
+          - positivo
+          - neutro
+          - negativo
+          - crítico
+- name: slv_itens_versoes
+  description: Entregas, solicitações e ações de comitê no mesmo formato. É o que entra no planejamento da semana.
+  columns:
+  - name: item_id
+    description: 'Item de trabalho. O prefixo diz o tipo: E- entrega, S- solicitação, C- ação de comitê, A- atendimento.'
+  - name: tipo
+    description: entrega, solicitacao ou acao.
+  - name: titulo
+    description: Nome da tarefa, da solicitação ou da ação.
+  - name: empresa_id
+    description: Cliente, em slv_empresas.
+    data_tests:
+    - relationships:
+        arguments:
+          to: ref('slv_empresas')
+          field: empresa_id
+  - name: squad
+    description: Squad responsável, definido pelo departamento (seed squads).
+    data_tests:
+    - not_null
+  - name: responsavel
+    description: Pessoa responsável. Nulo quando ninguém foi definido.
+  - name: prazo
+    description: Data limite. Nulo quando o item não tem prazo.
+  - name: concluido
+    description: Verdadeiro quando o item foi concluído nesta versão.
+  - name: aguardando_cliente
+    description: Verdadeiro quando a solicitação depende do cliente.
+  - name: andamento
+    description: a fazer, em andamento, aguardando cliente ou concluído.
+    data_tests:
+    - accepted_values:
+        arguments:
+          values:
+          - a fazer
+          - em andamento
+          - aguardando cliente
+          - concluído
+  - name: comite
+    description: Comitê da ação, em slv_comites. Só ações têm.
+  - name: prioridade
+    description: Prioridade da solicitação. Nos outros tipos fica nulo.
+  - name: visto_em
+    description: Momento da carga em que esta versão foi vista pela primeira vez.
+  - name: valido_ate
+    description: Momento em que a versão seguinte apareceu. Nulo quando esta é a versão atual.
+- name: slv_processos_versoes
+  description: Uma linha por mudança em cada processo, como a etapa que venceu.
+  data_tests:
+  - uma_versao_vigente:
+      arguments:
+        chave: processo_id
+  columns:
+  - name: processo_id
+    description: Identificador do processo.
+  - name: tipo
+    description: Tipo de processo.
+  - name: empresa_id
+    description: Cliente, em slv_empresas.
+    data_tests:
+    - relationships:
+        arguments:
+          to: ref('slv_empresas')
+          field: empresa_id
+  - name: responsavel
+    description: Pessoa responsável. Nulo quando ninguém foi definido.
+  - name: departamento_id
+    description: Código do departamento na ferramenta de origem.
+  - name: passos
+    description: Lista das etapas do processo (JSON).
+  - name: passo
+    description: Quantidade ou posição da etapa em que o processo está.
+  - name: iniciado_em
+    description: Início do processo.
+  - name: concluido_em
+    description: Fim do processo. Nulo se segue aberto.
+  - name: atualizado_em
+    description: Última vez em que o processo andou.
+  - name: visto_em
+    description: Momento da carga em que esta versão foi vista pela primeira vez.
+  - name: valido_ate
+    description: Momento em que a versão seguinte apareceu. Nulo quando esta é a versão atual.
+- name: slv_atas
+  description: Última versão de cada ata de reunião, agendada ou realizada.
+  columns:
+  - name: ata_id
+    description: Identificador da ata.
+    data_tests:
+    - unique
+    - not_null
+  - name: tipo
+    description: Tipo de reunião.
+  - name: grupo
+    description: Squad ou comitê da reunião.
+  - name: titulo
+    description: Título da reunião.
+  - name: inicio
+    description: Data e hora de início.
+  - name: situacao
+    description: agendada ou realizada.
+    data_tests:
+    - accepted_values:
+        arguments:
+          values:
+          - agendada
+          - realizada
+  - name: participantes
+    description: Lista de participantes (JSON).
+  - name: duracao_min
+    description: Duração em minutos.
+  - name: pautas
+    description: Pautas e decisões (JSON).
+- name: slv_comentarios
+  description: Comentários feitos nos itens.
+  columns:
+  - name: comentario_id
+    description: Identificador do comentário.
+    data_tests:
+    - unique
+    - not_null
+  - name: item_id
+    description: Item comentado.
+    data_tests:
+    - not_null
+  - name: autor
+    description: Quem comentou.
+  - name: texto
+    description: Texto do comentário.
+  - name: comentado_em
+    description: Data e hora.

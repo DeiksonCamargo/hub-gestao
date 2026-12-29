@@ -1,23 +1,59 @@
 version: 2
-
 sources:
-  - name: bronze
-    description: Respostas cruas das duas APIs simuladas, gravadas pela ingestão.
-    schema: bronze
-    tables:
-      - name: respostas
-        description: Uma linha por requisição. Só recebe linhas novas.
-        columns:
-          - name: id
-            data_tests: [unique, not_null]
-          - name: referencia_em
-            description: Relógio da simulação no momento da carga.
-            data_tests: [not_null]
-          - name: fonte
-            data_tests:
-              - accepted_values: {arguments: {values: [acessorias, huggy, interno]}}
-      - name: cargas
-        description: Uma linha por recurso carregado sem falha.
-        columns:
-          - name: id
-            data_tests: [unique, not_null]
+- name: bronze
+  description: Respostas cruas das três APIs simuladas, gravadas pela ingestão.
+  schema: bronze
+  tables:
+  - name: respostas
+    description: Uma linha por requisição. Só recebe linhas novas.
+    columns:
+    - name: id
+      description: Número da linha.
+      data_tests:
+      - unique
+      - not_null
+    - name: id_execucao
+      description: Execução que fez a requisição.
+    - name: fonte
+      description: acessorias, huggy ou interno.
+      data_tests:
+      - accepted_values:
+          arguments:
+            values:
+            - acessorias
+            - huggy
+            - interno
+    - name: recurso
+      description: Recurso pedido à API.
+    - name: pagina
+      description: Página pedida.
+    - name: url_requisicao
+      description: Endereço chamado.
+    - name: status_http
+      description: Código de resposta. Nulo quando não houve resposta.
+    - name: payload
+      description: Resposta crua (JSON).
+    - name: referencia_em
+      description: Relógio da simulação no momento da carga.
+      data_tests:
+      - not_null
+    - name: ingerido_em
+      description: Quando a linha foi gravada.
+  - name: cargas
+    description: Uma linha por recurso carregado sem falha.
+    columns:
+    - name: id
+      description: Número da linha.
+      data_tests:
+      - unique
+      - not_null
+    - name: id_execucao
+      description: Execução que fez a carga.
+    - name: fonte
+      description: acessorias, huggy ou interno.
+    - name: recurso
+      description: Recurso carregado.
+    - name: referencia_em
+      description: Relógio da simulação. A próxima carga incremental parte daqui.
+    - name: concluida_em
+      description: Quando a carga terminou.

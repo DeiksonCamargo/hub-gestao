@@ -40,3 +40,7 @@ models:
     gold:
       +schema: gold
       +materialized: table
+
+flags:
+  # sem envio de estatísticas de uso, nem no terminal nem na página publicada do dbt docs
+  send_anonymous_usage_stats: false

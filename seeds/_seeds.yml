@@ -1,0 +1,18 @@
+version: 2
+seeds:
+- name: feriados
+  description: Dias sem expediente, usados nas contas de horário útil.
+  columns:
+  - name: data
+    description: Data do feriado.
+  - name: nome
+    description: Nome do feriado.
+- name: squads
+  description: A qual squad pertence cada departamento de cada ferramenta.
+  columns:
+  - name: fonte
+    description: acessorias ou huggy.
+  - name: departamento_id
+    description: Código do departamento na ferramenta.
+  - name: squad
+    description: Nome do squad.

@@ -13,6 +13,7 @@ env/
 # ---------- dbt ----------
 target/
 dbt_packages/
+site/dbt/
 logs/
 *.log
 .user.yml
