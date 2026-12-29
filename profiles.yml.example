@@ -1,5 +1,5 @@
 # Copie para profiles.yml (ignorado pelo git). As credenciais vêm de variáveis de ambiente.
-planejado_x_realizado:
+hub_gestao:
   target: dev
   outputs:
     dev:

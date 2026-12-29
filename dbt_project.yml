@@ -1,6 +1,6 @@
-name: planejado_x_realizado
+name: hub_gestao
 version: "1.0.0"
-profile: planejado_x_realizado
+profile: hub_gestao
 
 model-paths: ["models"]
 test-paths: ["tests/dbt"]
@@ -25,7 +25,7 @@ vars:
   parada_dias: 5
 
 seeds:
-  planejado_x_realizado:
+  hub_gestao:
     +schema: referencia
     feriados:
       +column_types: {data: date, nome: text}
@@ -33,7 +33,7 @@ seeds:
       +column_types: {fonte: text, departamento_id: int, squad: text}
 
 models:
-  planejado_x_realizado:
+  hub_gestao:
     silver:
       +schema: silver
       +materialized: table

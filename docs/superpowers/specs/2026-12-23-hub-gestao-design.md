@@ -1,4 +1,4 @@
-# Planejado x realizado: desenho
+# Hub de Gestão de Tarefas: desenho
 
 Data: 2026-12-23. Status: aprovado em 2026-12-23.
 
